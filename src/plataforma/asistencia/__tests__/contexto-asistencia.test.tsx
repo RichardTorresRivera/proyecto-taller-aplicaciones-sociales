@@ -42,6 +42,7 @@ function discoConPendientes(): AlmacenLocalDisco {
       ],
       listas: [],
       correcciones: [],
+      sesiones: [],
     },
   };
   return {
@@ -80,7 +81,7 @@ function montar(disco: AlmacenLocalDisco, cliente: { solicitar: unknown }) {
   );
 }
 
-test("RF-307: al volver a primer plano se sincroniza lo pendiente", async () => {
+test("RF-307: al abrir la app se envia lo pendiente y al volver a primer plano tambien", async () => {
   const escuchas: ((estado: string) => void)[] = [];
   const espia = jest.spyOn(AppState, "addEventListener").mockImplementation((_evento, escucha) => {
     escuchas.push(escucha as (estado: string) => void);
@@ -97,13 +98,20 @@ test("RF-307: al volver a primer plano se sincroniza lo pendiente", async () => 
 
   montar(discoConPendientes(), cliente);
   await waitFor(() => expect(escuchas.length).toBeGreaterThan(0));
-  expect(llamadas).not.toContain("POST /sincronizacion/cambios");
+  // Al abrir la app ya se envio lo pendiente.
+  await waitFor(() => expect(llamadas).toContain("POST /sincronizacion/cambios"));
+  // Despues del primer pull la ruta lleva el pulso y la huella: se cuentan todos los pull.
+  const esPull = (llamada: string) => llamada.startsWith("GET /sincronizacion/cambios");
+  const sincronizacionesAlAbrir = llamadas.filter(esPull).length;
 
   await act(async () => {
     escuchas[0]("active");
   });
 
-  await waitFor(() => expect(llamadas).toContain("POST /sincronizacion/cambios"));
+  // Al volver a primer plano se sincroniza otra vez.
+  await waitFor(() =>
+    expect(llamadas.filter(esPull).length).toBeGreaterThan(sincronizacionesAlAbrir)
+  );
   espia.mockRestore();
 });
 
