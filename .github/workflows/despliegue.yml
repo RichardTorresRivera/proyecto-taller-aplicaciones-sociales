@@ -25,11 +25,13 @@ jobs:
       contents: read
       id-token: write
     env:
-      GRUPO_RECURSOS: rg-sigecat-prod
+      GRUPO_RECURSOS: ${{ vars.AZURE_GRUPO_RECURSOS || 'rg-sigecat-prod' }}
       UBICACION: ${{ vars.AZURE_UBICACION }}
       UBICACION_WEB: ${{ vars.AZURE_UBICACION_WEB }}
       PUBLICAR_WEB: ${{ vars.PUBLICAR_WEB || 'true' }}
       URL_WEB_EXTERNA: ${{ vars.URL_WEB_EXTERNA }}
+      ORIGEN_DOCUMENTACION: ${{ vars.ORIGEN_DOCUMENTACION }}
+      CREAR_PRESUPUESTO: ${{ vars.CREAR_PRESUPUESTO || 'true' }}
       PREFIJO: ${{ vars.AZURE_PREFIJO }}
       CORREO_PRESUPUESTO: ${{ vars.CORREO_PRESUPUESTO }}
       CORREO_ALERTAS: ${{ vars.CORREO_ALERTAS }}
@@ -64,6 +66,8 @@ jobs:
           az bicep install --version v0.48.1
       - name: Plan o crear infraestructura y secretos
         id: infraestructura
+        env:
+          ASISTENTE_CLAVE: ${{ secrets.ASISTENTE_CLAVE }}
         run: python3 infra/scripts/desplegar.py
       - name: Abrir firewall temporal del runner
         if: ${{ !inputs.solo_plan }}
