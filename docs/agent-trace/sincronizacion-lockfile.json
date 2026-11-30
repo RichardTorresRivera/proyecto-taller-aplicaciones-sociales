@@ -1,0 +1,24 @@
+{
+  "version": "1.0",
+  "fecha": "2026-11-29",
+  "agente": "Codex",
+  "solicitud": "Analizar cambios locales y remoto, conservar los relevantes y sincronizar el proyecto.",
+  "rama": "main",
+  "baseRemota": "0a89361cdd0ece1bff29199be257e61ea3269150",
+  "tarea": "T012-01",
+  "alcance": [
+    "package-lock.json"
+  ],
+  "problema": "npm ci rechazaba el lockfile por ausencia de @emnapi/core y @emnapi/runtime 1.11.3.",
+  "solucion": "Regenerar el lockfile con npm 10.9.2; conserva versiones de paquetes existentes y dependencias directas. npm normaliza metadatos peer.",
+  "descartado": "Marca automatica packageManager de Yarn en package.json; el flujo documentado y CI utilizan npm.",
+  "verificaciones": {
+    "instalacionLimpia": "npm ci pasa en raiz, api y tarea3",
+    "typecheck": "Pasa",
+    "lint": "Pasa",
+    "npmTest": "Pasa: 82 suites/340 tests cliente y 53 suites/349 tests API; cero omitidos."
+  },
+  "limites": [
+    "No se marca T012-01 completa sin evidencia del nuevo CI remoto."
+  ]
+}
