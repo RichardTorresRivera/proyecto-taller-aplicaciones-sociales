@@ -1,0 +1,61 @@
+{
+  "version": 2,
+  "skills": {
+    "azure-compliance": {
+      "source": "microsoft/azure-skills",
+      "ref": "main",
+      "commit": "7847020998043c6231929b364c35393b7cdab270",
+      "sourceType": "github",
+      "skillPath": ".github/plugins/azure-skills/skills/azure-compliance/SKILL.md",
+      "computedHash": "1030c28fe67f0ecb40ae30cf669e6bbac34c4362bc7f627489765f6f3f65f785"
+    },
+    "azure-deploy": {
+      "source": "microsoft/azure-skills",
+      "ref": "main",
+      "commit": "7847020998043c6231929b364c35393b7cdab270",
+      "sourceType": "github",
+      "skillPath": ".github/plugins/azure-skills/skills/azure-deploy/SKILL.md",
+      "computedHash": "6c12c077960a3470ef789a64aa04a5c86f146e23fbd0262c6ffc1980c5e418eb"
+    },
+    "azure-messaging": {
+      "source": "microsoft/azure-skills",
+      "ref": "main",
+      "commit": "7847020998043c6231929b364c35393b7cdab270",
+      "sourceType": "github",
+      "skillPath": ".github/plugins/azure-skills/skills/azure-messaging/SKILL.md",
+      "computedHash": "b3458ed24bd4f44b332fe234c6a4654d682d4ce59428ae2bc4133a3913b83c4b"
+    },
+    "azure-prepare": {
+      "source": "microsoft/azure-skills",
+      "ref": "main",
+      "commit": "7847020998043c6231929b364c35393b7cdab270",
+      "sourceType": "github",
+      "skillPath": ".github/plugins/azure-skills/skills/azure-prepare/SKILL.md",
+      "computedHash": "18db180c7764f1a2d28840175194ab04c93ac133a00f6ea4c723c16b6bf90bea"
+    },
+    "azure-quotas": {
+      "source": "microsoft/azure-skills",
+      "ref": "main",
+      "commit": "7847020998043c6231929b364c35393b7cdab270",
+      "sourceType": "github",
+      "skillPath": ".github/plugins/azure-skills/skills/azure-quotas/SKILL.md",
+      "computedHash": "abbbdcd83760090a1d6674d6e0bcac1a83414882deba03861d9539eacb00484c"
+    },
+    "azure-storage": {
+      "source": "microsoft/azure-skills",
+      "ref": "main",
+      "commit": "7847020998043c6231929b364c35393b7cdab270",
+      "sourceType": "github",
+      "skillPath": ".github/plugins/azure-skills/skills/azure-storage/SKILL.md",
+      "computedHash": "f3ce4441a11ad18f35acb93a0401636fdceb033dbad34c43a3ac9384304bfe77"
+    },
+    "azure-validate": {
+      "source": "microsoft/azure-skills",
+      "ref": "main",
+      "commit": "7847020998043c6231929b364c35393b7cdab270",
+      "sourceType": "github",
+      "skillPath": ".github/plugins/azure-skills/skills/azure-validate/SKILL.md",
+      "computedHash": "0cb906621911266d762ba55f897cf64e0ea08c4369e7d919faf3a62da84bf6c5"
+    }
+  }
+}
