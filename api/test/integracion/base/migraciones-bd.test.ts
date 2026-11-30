@@ -1,12 +1,47 @@
 import { Pool } from "pg";
 import { randomUUID } from "node:crypto";
-import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, writeFile, rm, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { aplicarMigraciones } from "../../../scripts/migrar";
 import { crearAdministracionInicial } from "../../../scripts/crear-administracion-inicial";
 import { reemitirAdministracion } from "../../../scripts/reemitir-administracion";
 import { hashToken } from "../../../src/modulos/seguridad/dominio/tokens";
+
+test("RF-105 RNF-101: preparación Azure con distintos otorgantes no hereda identidad real por retención", async () => {
+  const sufijo = randomUUID().replaceAll("-", "");
+  const operador = `operador_${sufijo}`;
+  const migrador = `migrador_${sufijo}`;
+  const api = `api_${sufijo}`;
+  const retencion = `retencion_${sufijo}`;
+  const tabla = `identidad_${sufijo}`;
+  const pool = new Pool({ connectionString: process.env.BD_PRUEBAS_URL, max: 1 });
+  const cliente = await pool.connect();
+  try {
+    await cliente.query("BEGIN");
+    const base = (await cliente.query<{ nombre: string }>("SELECT current_database() AS nombre")).rows[0].nombre;
+    if (!/^[a-z0-9_]+$/.test(base)) throw new Error("Nombre de base de pruebas inválido");
+    await cliente.query(`CREATE ROLE ${operador} CREATEROLE CREATEDB; ALTER DATABASE ${base} OWNER TO ${operador}; SET LOCAL ROLE ${operador}`);
+    const fuente = await readFile(join(__dirname, "../../../../infra/scripts/preparar-roles.mjs"), "utf8");
+    const original = fuente.match(/cliente\.query\(`([\s\S]*?)`\)/)?.[1];
+    if (!original) throw new Error("No se encontró la preparación SQL real de Azure");
+    const sql = original.replaceAll("sigecat_migrador", migrador).replaceAll("sigecat_api", api)
+      .replaceAll("sigecat_retencion", retencion).replaceAll("administracion", operador)
+      .replaceAll("DATABASE sigecat", `DATABASE ${base}`);
+    await cliente.query(sql);
+    await cliente.query(`SET LOCAL ROLE ${migrador}; CREATE TABLE ${tabla}(id integer); GRANT SELECT ON ${tabla} TO ${retencion}`);
+    await cliente.query(`GRANT ${retencion} TO ${api}; GRANT ${retencion} TO ${api} WITH SET TRUE; GRANT ${retencion} TO ${api} WITH INHERIT FALSE`);
+    const resultado = await cliente.query<{ heredada: boolean }>("SELECT has_table_privilege($1,$2,'SELECT') AS heredada", [api, tabla]);
+    expect(resultado.rows[0].heredada).toBe(false);
+    const membresias = await cliente.query<{ hereda: boolean; permiteRol: boolean }>(
+      "SELECT inherit_option AS hereda,set_option AS \"permiteRol\" FROM pg_auth_members WHERE roleid=$1::regrole AND member=$2::regrole", [retencion, api],
+    );
+    expect(membresias.rows).toHaveLength(2);
+    expect(membresias.rows.every(fila => !fila.hereda && fila.permiteRol)).toBe(true);
+  } finally {
+    await cliente.query("ROLLBACK"); cliente.release(); await pool.end();
+  }
+});
 
 test("infra: runner detecta checksum alterado, acepta migración menor tardía y deshace SQL fallido", async () => {
   const esquema = `runner_${randomUUID().replaceAll("-", "")}`;

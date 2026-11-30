@@ -1,0 +1,36 @@
+{
+  "version": "1.0",
+  "fecha": "2026-11-29",
+  "agente": "Codex",
+  "solicitud": "Analizar cambios locales y remoto, conservar los relevantes y sincronizar el proyecto.",
+  "rama": "main",
+  "baseRemota": "0a89361cdd0ece1bff29199be257e61ea3269150",
+  "tarea": "T001-153",
+  "alcance": [
+    "Infraestructura Azure, politicas APIM y workflows pendientes",
+    "Proteccion de telemetria y roles PostgreSQL con regresion",
+    "Swagger y Postman con pruebas y trazas historicas",
+    "Documentacion y cambios de spec preexistentes conservados sin editarlos"
+  ],
+  "decision": "Conservar la entrega integrada. No se ejecutan despliegues ni se vuelven a acreditar las verificaciones Azure historicas.",
+  "trazasOrigen": [
+    "backend-despliegue-students.json",
+    "backend-demo-postman.json",
+    "backend-documentacion-azure.json"
+  ],
+  "verificaciones": {
+    "infraestructuraNode": "30 pruebas pasan con Bicep 0.48.1",
+    "python": "11 pruebas pasan",
+    "openapi": "80 operaciones, 207 schemas",
+    "migraciones": "37 inmutables frente a origin/main",
+    "buildApi": "Pasa",
+    "workflows": "actionlint 1.7.12 pasa, sin ShellCheck/Pyflakes",
+    "typecheck": "Pasa",
+    "lint": "Pasa",
+    "npmTest": "Pasa: 82 suites/340 tests cliente y 53 suites/349 tests API; cero omitidos."
+  },
+  "limites": [
+    "No se modifican specs ni constitucion durante esta revision.",
+    "La sincronizacion no cierra tareas de funcionalidad, piloto, navegador real o despliegue."
+  ]
+}

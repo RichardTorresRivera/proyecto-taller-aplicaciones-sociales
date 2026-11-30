@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>SIGECAT — Documentación de API</title>
+    <link rel="stylesheet" href="swagger-ui.css">
+  </head>
+  <body>
+    <h1>SIGECAT — API de producción</h1>
+    <p>Introduce tu clave APIM y JWT en Authorize. No compartas credenciales.
+      La autorización se conserva solo mientras esta página permanece abierta.
+      La administración no tiene todos los permisos de coordinación.</p>
+    <p><a href="openapi.json">Descargar contrato OpenAPI</a> ·
+      <button id="borrar-autorizacion" type="button">Borrar autorización</button></p>
+    <div id="swagger-ui"></div>
+    <script src="swagger-ui-bundle.js"></script>
+    <script src="inicializar.js"></script>
+  </body>
+</html>

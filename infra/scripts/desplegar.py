@@ -17,7 +17,7 @@ def azure(*argumentos):
     )
     if resultado.returncode:
         raise RuntimeError(f'Fallo de Azure CLI en {argumentos[0]}; revisar estado en Azure (salida sensible suprimida).')
-    return json.loads(resultado.stdout) if resultado.stdout.strip() else None
+    return json.loads(resultado.stdout.lstrip('\ufeff')) if resultado.stdout.strip() else None
 
 
 def guardar_temporal(nombre, contenido):
@@ -94,14 +94,22 @@ def principal():
         'jwtKid': os.environ.get('JWT_KID') or 'prod-1',
         'jwtKidAnterior': os.environ.get('JWT_KID_ANTERIOR') or '',
         'publicarPoliticas': False,
+        'publicarWeb': os.environ.get('PUBLICAR_WEB', 'true') == 'true',
+        'urlWebExterna': os.environ.get('URL_WEB_EXTERNA') or 'https://sigecat.invalid',
+        'origenDocumentacion': os.environ.get('ORIGEN_DOCUMENTACION') or '',
     }
+    if os.environ.get('PUBLICAR_WEB', 'true') not in ['true', 'false']:
+        raise RuntimeError('PUBLICAR_WEB debe ser true o false.')
+    if not configuracion['urlWebExterna'].startswith('https://'):
+        raise RuntimeError('URL_WEB_EXTERNA debe usar HTTPS.')
     if not configuracion['correoPresupuesto'] or not configuracion['inicioPresupuesto']:
         raise RuntimeError('CORREO_PRESUPUESTO e INICIO_PRESUPUESTO son obligatorios.')
     for kid in [configuracion['jwtKid'], configuracion['jwtKidAnterior']]:
         if kid and not re.fullmatch(r'[A-Za-z0-9_-]{1,64}', kid):
             raise RuntimeError('kid invalido: usar letras, numeros, guion y guion bajo.')
     if not solo_plan:
-        azure('group', 'create', '--name', grupo, '--location', configuracion['ubicacion'])
+        if not azure('group', 'exists', '--name', grupo):
+            azure('group', 'create', '--name', grupo, '--location', configuracion['ubicacion'])
         bootstrap = azure('deployment', 'group', 'create', '--resource-group', grupo, '--name', 'sigecat-bootstrap', '--template-file', 'infra/bootstrap.bicep', '--parameters', f"ubicacion={configuracion['ubicacion']}", f"prefijo={configuracion['prefijo']}")
         boveda = bootstrap['properties']['outputs']['nombreBoveda']['value']
     else:
@@ -110,6 +118,12 @@ def principal():
             raise RuntimeError('What-if requiere el grupo y una boveda existente; no crea recursos ni secretos.')
         boveda = bovedas[0]['name']
     # El principal OIDC necesita Secrets Officer en esta boveda, concedido por el responsable.
+    if not configuracion['origenDocumentacion']:
+        secretos = azure('keyvault', 'secret', 'list', '--vault-name', boveda)
+        if any(item['name'] == 'origen-documentacion' for item in secretos):
+            configuracion['origenDocumentacion'] = leer_secreto(boveda, 'origen-documentacion')
+    if configuracion['origenDocumentacion'] and not configuracion['origenDocumentacion'].startswith('https://'):
+        raise RuntimeError('ORIGEN_DOCUMENTACION debe usar HTTPS.')
     clave_admin = leer_secreto(boveda, 'bd-clave-administracion', crear=not solo_plan)
     configuracion['claveAdministracion'] = clave_admin
     parametros = {'$schema': 'https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#', 'contentVersion': '1.0.0.0', 'parameters': {nombre: {'value': valor} for nombre, valor in configuracion.items()}}

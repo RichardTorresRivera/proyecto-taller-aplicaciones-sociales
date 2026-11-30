@@ -28,7 +28,8 @@ try {
     REVOKE ALL ON SCHEMA public FROM PUBLIC;
     GRANT USAGE, CREATE ON SCHEMA public TO sigecat_migrador;
     GRANT USAGE ON SCHEMA public TO sigecat_api;
-    GRANT sigecat_retencion TO sigecat_api;
+    GRANT sigecat_retencion TO sigecat_api WITH SET TRUE;
+    GRANT sigecat_retencion TO sigecat_api WITH INHERIT FALSE;
     GRANT sigecat_retencion TO sigecat_migrador WITH ADMIN OPTION;
   `);
   // PostgreSQL no admite parametros en ALTER ROLE; quote_literal evita interpolar entradas.

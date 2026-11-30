@@ -28,6 +28,8 @@ jobs:
       GRUPO_RECURSOS: rg-sigecat-prod
       UBICACION: ${{ vars.AZURE_UBICACION }}
       UBICACION_WEB: ${{ vars.AZURE_UBICACION_WEB }}
+      PUBLICAR_WEB: ${{ vars.PUBLICAR_WEB || 'true' }}
+      URL_WEB_EXTERNA: ${{ vars.URL_WEB_EXTERNA }}
       PREFIJO: ${{ vars.AZURE_PREFIJO }}
       CORREO_PRESUPUESTO: ${{ vars.CORREO_PRESUPUESTO }}
       CORREO_ALERTAS: ${{ vars.CORREO_ALERTAS }}
@@ -67,7 +69,7 @@ jobs:
         if: ${{ !inputs.solo_plan }}
         run: |
           IP_RUNNER=$(curl --fail --silent --show-error https://api.ipify.org)
-          az postgres flexible-server firewall-rule create --resource-group "$GRUPO_RECURSOS" --name "$NOMBRE_POSTGRES" --rule-name "ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --start-ip-address "$IP_RUNNER" --end-ip-address "$IP_RUNNER" --output none
+          az postgres flexible-server firewall-rule create --resource-group "$GRUPO_RECURSOS" --server-name "$NOMBRE_POSTGRES" --name "ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --start-ip-address "$IP_RUNNER" --end-ip-address "$IP_RUNNER" --output none
       - name: Preparar roles y migrar con minimo privilegio
         if: ${{ !inputs.solo_plan }}
         run: |
@@ -75,7 +77,7 @@ jobs:
           npm run migrar --prefix api
       - name: Cerrar firewall temporal incluso ante fallo
         if: ${{ always() && !inputs.solo_plan && steps.infraestructura.outcome == 'success' }}
-        run: az postgres flexible-server firewall-rule delete --resource-group "$GRUPO_RECURSOS" --name "$NOMBRE_POSTGRES" --rule-name "ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --yes --output none
+        run: az postgres flexible-server firewall-rule delete --resource-group "$GRUPO_RECURSOS" --server-name "$NOMBRE_POSTGRES" --name "ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --yes --output none
       - name: Preparar paquete Functions v4
         if: ${{ !inputs.solo_plan }}
         run: node infra/scripts/empaquetar-api.mjs

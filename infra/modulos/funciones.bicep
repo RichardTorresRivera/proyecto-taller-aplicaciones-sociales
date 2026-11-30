@@ -46,7 +46,6 @@ resource funciones 'Microsoft.Web/sites@2024-04-01' = {
         { name: 'AzureWebJobsStorage__credential', value: 'managedidentity' }
         { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: conexionTelemetria }
         { name: 'URL_WEB', value: '@Microsoft.KeyVault(SecretUri=${bovedaUri}secrets/url-web/)' }
-        { name: 'AzureFunctionsJobHost__logging__applicationInsights__httpAutoCollectionOptions__enableHttpTriggerExtendedInfoCollection', value: 'false' }
         { name: 'AzureFunctionsJobHost__logging__applicationInsights__enableDependencyTracking', value: 'false' }
         { name: 'AzureFunctionsJobHost__logging__applicationInsights__enableLiveMetrics', value: 'false' }
         { name: 'BD_URL', value: '@Microsoft.KeyVault(SecretUri=${bovedaUri}secrets/bd-url/)' }

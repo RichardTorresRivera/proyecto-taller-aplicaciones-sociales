@@ -3,6 +3,7 @@ param ubicacion string
 param correo string
 param urlFunciones string
 param urlWeb string
+param origenDocumentacion string = ''
 param bovedaUri string
 param claveInstrumentacion string
 param jwtKid string
@@ -31,7 +32,7 @@ resource valores 'Microsoft.ApiManagement/service/namedValues@2024-05-01' = [for
 resource politicaGlobal 'Microsoft.ApiManagement/service/policies@2024-05-01' = if (publicarPoliticas) {
   parent: apim
   name: 'policy'
-  properties: { format: 'rawxml', value: replace(loadTextContent('../politicas/global.xml'), '__URL_WEB__', urlWeb) }
+  properties: { format: 'rawxml', value: replace(replace(loadTextContent('../politicas/global.xml'), '__URL_WEB__', urlWeb), '__ORIGEN_DOCUMENTACION__', empty(origenDocumentacion) ? '' : '<origin>${origenDocumentacion}</origin>') }
   dependsOn: [valores]
 }
 resource api 'Microsoft.ApiManagement/service/apis@2024-05-01' = {
@@ -55,7 +56,7 @@ resource politicaApi 'Microsoft.ApiManagement/service/apis/policies@2024-05-01' 
   name: 'policy'
   properties: {
     format: 'rawxml'
-    value: replace(replace(loadTextContent('../politicas/api.xml'), '__JWT_KID__', jwtKid), '__CLAVE_ANTERIOR__', empty(jwtKidAnterior) ? '' : '<key id="${jwtKidAnterior}">{{jwt-clave-anterior-apim}}</key>')
+    value: replace(replace(replace(replace(loadTextContent('../politicas/api.xml'), '__JWT_KID__', jwtKid), '__CLAVE_ANTERIOR__', empty(jwtKidAnterior) ? '' : '<key id="${jwtKidAnterior}">{{jwt-clave-anterior-apim}}</key>'), '__URL_WEB__', urlWeb), '__ORIGEN_DOCUMENTACION_URL__', origenDocumentacion)
   }
   dependsOn: [politicaGlobal]
 }

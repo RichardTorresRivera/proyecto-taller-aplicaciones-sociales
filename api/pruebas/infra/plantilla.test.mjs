@@ -38,7 +38,9 @@ const leerPolitica = (nombre) => readFileSync(join(raiz, 'infra/politicas', nomb
 
 test('RF-101: la plantilla exige JWT HS256 salvo POST acceso y protege Functions con clave de host', () => {
   const politica = leerPolitica('api.xml');
-  assert.match(politica, /!\(context.Request.Method == &quot;POST&quot; &amp;&amp; context.Request.Url.Path.StartsWith\(&quot;\/v1\/acceso\//);
+  assert.match(politica, /!\(context.Request.Method == &quot;POST&quot; &amp;&amp; context.Request.OriginalUrl.Path.StartsWith\(&quot;\/v1\/acceso\//);
+  assert.doesNotMatch(politica, /context\.Request\.Url\.Path/);
+  assert.match(politica, /context\.Request\.OriginalUrl\.Path == &quot;\/v1\/sincronizacion\/cambios&quot;/);
   assert.match(politica, /require-expiration-time="true"/);
   assert.match(politica, /<issuer>sigecat<\/issuer>/);
   assert.match(politica, /<audience>sigecat-api<\/audience>/);
@@ -94,6 +96,13 @@ test('RNF-303: Flex Node22 acota cada grupo a cinco instancias HTTP10 memoria204
 });
 
 test('RNF-101 RNF-203: no-store, CORS fijo y diagnosticos sin cuerpos ni cabeceras', () => {
+  const host = JSON.parse(readFileSync(join(raiz, 'api/host.json'), 'utf8'));
+  assert.equal(host.logging.applicationInsights.httpAutoCollectionOptions.enableHttpTriggerExtendedInfoCollection, false);
+  assert.equal(host.logging.applicationInsights.enableLiveMetrics, false);
+  assert.equal(host.logging.applicationInsights.enableDependencyTracking, false);
+  for (const ajuste of recursosDe('Microsoft.Web/sites')[0].properties.siteConfig.appSettings) {
+    assert.ok(ajuste.name.length <= 100, `El ajuste ${ajuste.name} supera el limite de Azure`);
+  }
   const politica = leerPolitica('api.xml');
   for (const ruta of ['/perfil', '/condiciones', '/documentos', '/identidad-real']) {
     assert.ok(politica.includes(ruta));
@@ -210,9 +219,39 @@ test('RNF-403 RF-407: evidencias en contenedor privado, sin versionado ni papele
   assert.equal(servicio.properties.deleteRetentionPolicy.enabled, false);
   assert.equal(servicio.properties.containerDeleteRetentionPolicy.enabled, false);
   assert.match(JSON.stringify(servicio.properties.cors), /PUT/);
-  const roles = JSON.stringify(recursosDe('Microsoft.Authorization/roleAssignments'));
-  assert.match(roles, /db58b8e5-c6ad-4a2a-8342-4190687cbf4a/);
+  const evidencias = plantilla.resources.find(recurso => recurso.name === 'evidencias').properties.template;
+  assert.equal(evidencias.variables.delegadorBlob, 'db58b8e5-c6ad-4a2a-8342-4190687cbf4a');
+  const delegacion = evidencias.resources.find(recurso => recurso.properties.roleDefinitionId?.includes("variables('delegadorBlob')"));
+  assert.equal(delegacion.type, 'Microsoft.Authorization/roleAssignments');
+  assert.equal(delegacion.scope, "[resourceId('Microsoft.Storage/storageAccounts', parameters('nombreAlmacen'))]");
+  assert.equal(delegacion.properties.principalId, "[parameters('identidadFunciones')]");
   const ajustes = JSON.stringify(recursosDe('Microsoft.Web/sites')[0].properties.siteConfig.appSettings);
   assert.match(ajustes, /EVIDENCIAS_CUENTA_URL/);
   assert.doesNotMatch(ajustes, /EVIDENCIAS_MODO|EVIDENCIAS_CONEXION_PRUEBAS/);
+});
+
+test('RNF-103 RNF-104: SWA puede aplazarse sin abrir CORS ni desplegar recursos web', () => {
+  assert.equal(plantilla.parameters.publicarWeb.defaultValue, true);
+  assert.equal(plantilla.parameters.urlWebExterna.defaultValue, 'https://sigecat.invalid');
+  const web = plantilla.resources.find((recurso) => recurso.name === 'web');
+  assert.equal(web.condition, "[parameters('publicarWeb')]");
+  assert.match(plantilla.outputs.nombreWeb.value, /if\(parameters\('publicarWeb'\)/);
+  const origenWeb = plantilla.outputs.urlWeb.value;
+  assert.match(origenWeb, /if\(parameters\('publicarWeb'\)/);
+  assert.match(origenWeb, /parameters\('urlWebExterna'\)/);
+  const apim = plantilla.resources.find((recurso) => recurso.name === 'apim');
+  const origenApim = apim.properties.parameters.urlWeb;
+  assert.match(origenApim, /if\(parameters\('publicarWeb'\)/);
+  assert.match(origenApim, /createObject\('value', reference\(resourceId\('Microsoft.Resources\/deployments', 'web'\).*\.outputs\.url\.value\)/);
+  assert.match(origenApim, /createObject\('value', parameters\('urlWebExterna'\)\)/);
+  const almacenamiento = plantilla.resources.find((recurso) => recurso.name === 'almacenamiento');
+  assert.deepEqual(almacenamiento.properties.parameters.origenesCors.value, [origenWeb]);
+});
+
+test('RNF-103: el workflow acota el firewall temporal y usa los argumentos PostgreSQL de Azure CLI', () => {
+  const workflow = readFileSync(join(raiz, '.github/workflows/despliegue.yml'), 'utf8');
+  assert.match(workflow, /firewall-rule create .*--server-name "\$NOMBRE_POSTGRES" --name "ci-/);
+  assert.match(workflow, /firewall-rule delete .*--server-name "\$NOMBRE_POSTGRES" --name "ci-/);
+  assert.doesNotMatch(workflow, /--rule-name/);
+  assert.match(workflow, /always\(\).*steps\.infraestructura\.outcome == 'success'/);
 });

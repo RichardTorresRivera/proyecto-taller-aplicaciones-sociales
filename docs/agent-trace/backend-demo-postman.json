@@ -1,0 +1,28 @@
+{
+  "version": "1.0",
+  "fecha": "2026-10-12",
+  "agente": "OpenCode",
+  "modelo": "openai/gpt-6.1-sol",
+  "tareas": ["T001-69", "T001-71", "T001-DOC"],
+  "solicitud": "Crear la cuenta administrativa inicial y preparar Postman/documentacion para mostrar la API real",
+  "alcance": ["api/postman/demo.postman_collection.json", "api/pruebas/postman/demo.test.mjs", "infra/politicas/api.xml", "api/pruebas/infra/plantilla.test.mjs", "infra/scripts/desplegar.py", "api/pruebas/infra/despliegue.test.py", "docs/demo-api-postman.md", "docs/backend-implementacion.md"],
+  "resultadosLocales": {
+    "npmTest": "180 pasan: 1 cliente y 179 API; cero omitidos",
+    "typecheck": "Pasa raiz y API",
+    "lint": "Pasa",
+    "openapi": "65 operaciones y 186 schemas",
+    "coleccionPostman": "3 tests Node pasan: rutas reales, dispositivo estable sin PIN y almacenamiento de tokens solo tras exito",
+    "bicep": "8 tests pasan con politica OriginalUrl y JWT obligatorio salvo POST acceso",
+    "python": "4 tests pasan, incluida tolerancia al BOM en JSON de Azure CLI"
+  },
+  "azure": {
+    "cuentaInicial": "Cuenta creada por script oficial, enlace guardado privadamente y firewall temporal eliminado",
+    "activacion": "200 via APIM tras corregir politica para evaluar context.Request.OriginalUrl.Path; la URL hacia backend no sirve para comparar prefijo v1. No se reemitio el enlace",
+    "consultasAutenticadas": "GET /yo, /cuentas, /ciclos y /ciclos/abierto devuelven200 via APIM",
+    "renovacion": "POST /acceso/renovar200 y GET /yo con JWT renovado200; entorno privado conserva ultimo token",
+    "proteccion": "GET /yo con suscripcion pero sin JWT sigue devolviendo401",
+    "datosDemo": "No se crean ninos, grupos ni ciclos en prod"
+  },
+  "credenciales": "Enlace, dispositivo y entorno Postman privado se guardan fuera del repositorio en /tmp/opencode/sigecat-demo con permisos0600/0700; no se imprimen en logs ni chat",
+  "notas": "Cuenta creada mediante CLI oficial. La aplicacion de la politica fue aceptada pero su salida XML/BOM no podia parsearse como JSON; se suprimio la salida de PUT y se verifico por HTTP. No modifica el cambio previo del usuario en package.json ni las trazas historicas. No hay commit/push. Docker Desktop iniciado para tests locales; PostgreSQL/Azurite detenidos al terminar."
+}

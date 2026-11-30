@@ -32,6 +32,8 @@ NetInfo y persistencia operativa se justifican en 003. Las dependencias cliente 
 
 Ampliación documental: `tsx` y `@types/node` quedan justificados antes de la siguiente instalación. La instalación preliminar del principal ocurrió antes de esta nota; no se presenta como cumplimiento retroactivo del orden del principio 1. T001-DOC incluye OpenAPI 3.1 basado en DTO/handlers actuales y verificador Node sin dependencias externas; verificaciones integrales a cargo del principal.
 
+Ampliación autorizada 2026-10-12: publicar Swagger UI y OpenAPI en una cuenta Azure Storage separada para documentación pública (T001-154), sin Static Web Apps ni datos operativos. Swagger UI Dist5.33.2 se distribuye como archivos estáticos con licencia Apache2.0, versión e integridad SHA512 fijadas; no añade paquetes al cliente ni API. Preparación/publicación con Python3 estándar, Bicep y Azure CLI existentes. Todos los recursos de evidencias/paquetes conservan su privacidad. CORS admite únicamente el origen HTTPS de documentación además del origen del frontend; no sustituye `URL_WEB` ni publica enlaces/credenciales. Sin persistencia de autorización, validador externo ni scripts CDN.
+
 SIGECAT guarda información de niños de 8 a 13 años (identidad, salud, neurodivergencia) y lo operan catequistas que en su mayoría también son menores de edad. Hoy toda la información administrativa (faltas, justificaciones, avisos de secretaría) vive solo en el celular de la coordinación: cuando faltó tres domingos, el equipo no supo qué responder a los padres y los padres desautorizaron a los catequistas jóvenes.
 
 **Objetivo:** que cada persona entre con su propia credencial y vea exactamente lo que sus roles le permiten, que el equipo pueda operar un domingo sin la coordinación y que los datos de menores estén protegidos desde el diseño: mínimos, con consentimiento, con plazo de vida y con la identidad de los catequistas menores oculta.
@@ -129,6 +131,7 @@ Una misma cuenta puede tener varios roles a la vez (por ejemplo, catequista y fa
 - **RNF-103 Canal cifrado.** Toda comunicación con el servidor deberá viajar cifrada.
 - **RNF-104 Costo cero.** La gestión de cuentas y enlaces no deberá generar costo por usuario ni por mensaje enviado (R23).
 - **RNF-105 Administración mínima.** Crear cuentas, asignar grupos, generar enlaces y delegar deberán poder hacerse desde el celular, sin intervención técnica (R24).
+- **RNF-106 Documentación de API para demo.** Swagger UI y OpenAPI deberán ser accesibles por HTTPS desde otros dispositivos, sin autenticar la documentación ni incluir secretos. Las llamadas a la API conservan clave de suscripción, JWT y roles de RF-101/102; autorización solo en memoria, sin almacenamiento local ni validador externo. La publicación utiliza una cuenta Storage exclusiva y archivos Swagger versionados/verificados; CORS acepta su origen explícito y rechaza otros. No habilita el frontend ni hace públicos archivos operativos.
 
 ### RNF-106 Disponibilidad y alerta operativa (aprobado 2026-11-09)
 

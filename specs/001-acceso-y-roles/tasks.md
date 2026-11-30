@@ -2,7 +2,7 @@
 
 - Spec: [spec.md](spec.md)
 - Plan: [plan.md](plan.md)
-- **Total histórico: 150 tareas**, más T001-DOC y T001-151–153 de coordinación e integración. El backend completo F0–F4 está incluido; 100 etiquetas de primer corte conservan el orden histórico. Decisiones aceptadas el 2026-10-11; ninguna casilla se cierra sin evidencia.
+- **Total histórico: 150 tareas**, más T001-DOC y T001-151–154 de coordinación, integración y documentación pública. El backend completo F0–F4 está incluido; 100 etiquetas de primer corte conservan el orden histórico. Decisiones aceptadas el 2026-10-11; ninguna casilla se cierra sin evidencia.
 
 ## Leyenda
 
@@ -846,8 +846,14 @@
 
 Publicación solicitada tras la implementación: T001-DOC, T001-152 y T001-153 son las tres tareas de entrega, un commit por tarea. Las trazas de los agentes conservan los IDs de las tareas originales y sus resultados históricos; no se reconstruye una cronología ficticia de microtareas ni se cierran verificaciones externas por crear commits.
 
+- [x] **T001-154** Publicar documentación Swagger UI/OpenAPI separada en Azure Storage **[Requiere cuenta externa]**.
+  - RF: RNF-106, RF-101, RF-102, RNF-101, RNF-103, RNF-104; D-122.
+  - Hecho cuando: spec actualizada antes de añadir recursos/assets; Bicep crea únicamente Storage de documentación con HTTPS/TLS1.2, sin cambiar almacenamiento operativo; preparación verifica versión/integridad Swagger, OpenAPI apunta al backend real y no contiene credenciales; UI no persiste autorización ni envía datos a terceros; CLI publica con RBAC, añade CORS explícito conservando política global y `URL_WEB`; pruebas citan RNF-106, npm test/typecheck/lint pasan; URL pública y preflight desde origen permitido/otro rechazado verificados. UI en navegador real y medición de costos se registran separadamente si no se ejecutan.
+  - Evidencia2026-10-12: `docs/agent-trace/backend-documentacion-azure.json`; sitio/JS/CSS/contrato200, CORS y401 con origen permitido verificados. Renderizado en navegador real y costo medido pendientes, sin declararlos aprobados.
+
 | Requisito | Tareas |
 | --- | --- |
+| RNF-106 Documentación de API para demo | T001-154 |
 | RF-101 Acceso autenticado | T001-08, T001-21, T001-22, T001-23, T001-26, T001-41, T001-43, T001-49, T001-50, T001-54, T001-55, T001-58, T001-64, T001-71, T001-76, T001-81, T001-86, T001-95, T001-96, T001-143, T001-145, T001-149, T001-150 |
 | RF-102 Roles y alcance por dato | T001-29, T001-31, T001-32, T001-33, T001-34, T001-35, T001-44, T001-45, T001-47, T001-49, T001-50, T001-60, T001-61, T001-62, T001-63, T001-69, T001-70, T001-71, T001-72, T001-73, T001-79, T001-80, T001-88, T001-149, T001-150 |
 | RF-103 Consulta descentralizada | T001-33, T001-112, T001-113, T001-114, T001-115, T001-116, T001-149, T001-150 |

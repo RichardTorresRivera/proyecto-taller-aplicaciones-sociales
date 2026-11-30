@@ -1,6 +1,11 @@
 targetScope = 'resourceGroup'
 param ubicacion string = resourceGroup().location
 param ubicacionWeb string = 'eastus2'
+@description('Permite aplazar Static Web Apps sin cambiar los servicios del backend.')
+param publicarWeb bool = true
+@description('Origen HTTPS externo cuando no se crea SWA. .invalid bloquea la web hasta configurar un dominio real.')
+param urlWebExterna string = 'https://sigecat.invalid'
+param origenDocumentacion string = ''
 @allowed(['prod'])
 param entorno string = 'prod'
 @minLength(3)
@@ -25,16 +30,17 @@ module secretos 'modulos/secretos.bicep' = {
 }
 module almacenamiento 'modulos/almacenamiento.bicep' = {
   name: 'almacenamiento'
-  params: { nombre: '${prefijo}${entorno}${take(sufijo, 8)}', ubicacion: ubicacion, origenesCors: [web.outputs.url] }
+  params: { nombre: '${prefijo}${entorno}${take(sufijo, 8)}', ubicacion: ubicacion, origenesCors: [urlWeb] }
 }
 module postgres 'modulos/postgres.bicep' = {
   name: 'postgres'
   params: { nombre: '${prefijo}-bd-${entorno}-${sufijo}', ubicacion: ubicacion, claveAdministracion: claveAdministracion }
 }
-module web 'modulos/web.bicep' = {
+module web 'modulos/web.bicep' = if (publicarWeb) {
   name: 'web'
   params: { nombre: '${prefijo}-web-${entorno}', ubicacion: ubicacionWeb }
 }
+var urlWeb = publicarWeb ? web!.outputs.url : urlWebExterna
 module monitoreo 'modulos/monitoreo.bicep' = {
   name: 'monitoreo'
   params: { nombre: '${prefijo}-telemetria-${entorno}', ubicacion: ubicacion, correoPresupuesto: correoPresupuesto, inicioPresupuesto: inicioPresupuesto }
@@ -57,7 +63,8 @@ module apim 'modulos/apim.bicep' = {
     ubicacion: ubicacion
     correo: correoPresupuesto
     urlFunciones: funciones.outputs.url
-    urlWeb: web.outputs.url
+    urlWeb: urlWeb
+    origenDocumentacion: origenDocumentacion
     bovedaUri: secretos.outputs.uri
     claveInstrumentacion: monitoreo.outputs.claveInstrumentacion
     jwtKid: jwtKid
@@ -98,7 +105,7 @@ output nombrePostgres string = postgres.outputs.nombre
 output dominioPostgres string = postgres.outputs.dominio
 output nombreFunciones string = funciones.outputs.nombre
 output nombreApim string = apim.outputs.nombre
-output nombreWeb string = web.outputs.nombre
+output nombreWeb string = publicarWeb ? web!.outputs.nombre : ''
 output urlEstado string = apim.outputs.urlEstado
 output urlApi string = apim.outputs.url
-output urlWeb string = web.outputs.url
+output urlWeb string = urlWeb

@@ -8,7 +8,20 @@ Entrega de T001-16–25/27/28/143/144, T002-94 y parte infra de T003-55.
 `prod`; desarrollo usa PostgreSQL 16/Azurite locales. La infraestructura no
 acredita despliegue, costo medido, compatibilidad nativa ni carga RNF-303.
 
+Actualización 2026-10-12: backend creado/publicado con sesión personal en
+`rg-sigecat-prod`, recursos en canadacentral y `publicarWeb=false`. URL APIM:
+`https://sigecat-api-prod-3nvjov55n4pmw.azure-api.net/v1`. Cinco smoke de rechazo401
+pasaron; no equivalen a un piloto ni a operaciones autenticadas completas.
+Evidencia actual y pendientes: [seguimiento](../docs/backend-implementacion.md).
+Los estados de validación/pendientes de la entrega original se conservan abajo
+como evidencia histórica, no como resultado actualizado de este despliegue.
+
 ## Validación local
+
+Documentación Swagger en Storage separado: [guía y comandos](../docs/documentacion-api-azure.md).
+Su origen CORS es independiente de la URL del frontend. Nunca subir exports
+privados de Postman al sitio público. Plantilla: `infra/documentacion.bicep`;
+publicación manual: `infra/scripts/publicar-documentacion.py`.
 
 ```sh
 bicep build infra/main.bicep --outfile /tmp/opencode/sigecat-plantilla.json
@@ -40,8 +53,12 @@ como artefactos de CI.
   precalienta el grupo HTTP.
 - PostgreSQL Flexible16 B1ms, TLS obligatorio, BD `sigecat`, firewall Azure
   `0.0.0.0` según D-112, regla temporal por IP del runner con limpieza `always()`.
-  Administración solo prepara roles. DDL con `sigecat_migrador`; Functions con
-  `sigecat_api`; retención NOLOGIN mediante rol y contexto transaccionales.
+   Administración solo prepara roles. DDL con `sigecat_migrador`; Functions con
+   `sigecat_api`; retención NOLOGIN mediante rol y contexto transaccionales.
+   La preparación otorga retención al API con `SET TRUE` e `INHERIT FALSE`:
+   PostgreSQL16 conserva membresías por otorgante. Un grant administrativo
+   heredable no se corrige al cambiar únicamente el grant del migrador y hace
+   fallar correctamente la protección de identidad real en `0108`.
 - Storage Hot LRS, HTTPS/TLS1.2, `evidencias` privado para 004. No carga de
   documentos de inscripción. Host/paquetes usan identidad; `BLOBS_CONEXION`
   mantiene la conexión del SDK aprobado, guardada en Key Vault.
@@ -58,7 +75,8 @@ como artefactos de CI.
 - Application Insights con muestreo10%, cuota de ingesta0.1GB/día del workspace
   asociado y presupuesto mensual5 (moneda de la suscripción), aviso al80% a
   `correoPresupuesto`. El presupuesto avisa, no detiene recursos. Overrides
-  del host desactivan colección HTTP extendida, dependencias y live metrics;
+   de dependencias/live metrics y `api/host.json` desactivan colección HTTP extendida
+   (su override excedería los 100 caracteres permitidos por Azure);
   el API no debe registrar cuerpos/secretos/datos restringidos.
 - SWA Free mínima; publicación frontend separada, condicionada a artefacto
   aprobado. No ejecuta EAS ni cambia pantallas/configuración Expo.
@@ -118,6 +136,46 @@ caída en producción sin esa coordinación. Usar únicamente datos sintéticos.
 No se ha ejecutado este ensayo ni se acredita recepción real de correo.
 
 ## Preparación externa de OIDC y entorno
+
+### Cuenta Students sin App registrations y web aplazada
+
+El responsable puede desplegar con su sesión personal de Azure CLI (`az login`
+y `az account set --subscription ...`); no necesita registrar una aplicación.
+OIDC sigue siendo necesario para los workflows GitHub actuales: la sesión local
+no los habilita ni se debe copiar a GitHub. El script `desplegar.py` aún espera
+`RUNNER_TEMP`/`GITHUB_ENV`; no ejecutarlo directamente como receta local completa.
+
+Antes de crear servicios, consultar `az policy assignment list` y los catálogos
+de Functions Flex/PostgreSQL. Disponibilidad del catálogo no garantiza permiso
+de la política Students ni capacidad efectiva. Se requieren permisos para crear
+recursos, asignar roles y gestionar secretos. Un grupo existente puede tener una
+ubicación distinta a la de sus recursos: no recrearlo ni cambiar su ubicación.
+
+Para desplegar solo backend, pasar `publicarWeb=false` en ambas fases Bicep.
+El script del workflow acepta `PUBLICAR_WEB=false` y `URL_WEB_EXTERNA`; configurar
+esas variables en GitHub si se habilita OIDC posteriormente, para no intentar
+crear SWA por accidente. La plantilla conserva el valor predeterminado `true`
+para los despliegues completos existentes.
+`urlWebExterna` usa por defecto `https://sigecat.invalid`: es un origen reservado
+no funcional, no un frontend desplegado. CORS permanece cerrado para navegadores
+reales y los enlaces personales no tienen página de destino. Se puede probar la
+API con clientes HTTP y credenciales, pero no entregar esos enlaces a usuarios.
+Cuando exista la web, configurar su origen HTTPS real en `urlWebExterna` y el
+secreto `url-web`, refrescar las referencias de Functions y reaplicar APIM; o
+habilitar `publicarWeb=true` en una región autorizada que soporte SWA.
+
+Secuencia manual: compilar Bicep, bootstrap de Key Vault, conceder Secrets Officer
+al operador en la bóveda, generar/conservar secretos, what-if, creación sin
+políticas sensibles (`publicarPoliticas=false`), roles SQL y migraciones con
+firewall temporal por IP, build/paquete y publicación Flex mediante OneDeploy,
+guardar clave de host y segunda fase (`publicarPoliticas=true`). La CLI
+`az functionapp deployment source config-zip` utiliza OneDeploy para Flex;
+no configurar `WEBSITE_RUN_FROM_PACKAGE`. Los secretos se manejan en memoria
+o archivos temporales0600 fuera de Git, con limpieza aun ante fallo. El firewall
+temporal se elimina en `finally`. No imprimir salidas completas con credenciales.
+
+El presupuesto sigue en 5 unidades monetarias mensuales con aviso al80%; no es
+un límite de gasto ni garantiza que el crédito Students cubra todo el consumo.
 
 Antes del primer workflow, el responsable configura la suscripción y GitHub:
 

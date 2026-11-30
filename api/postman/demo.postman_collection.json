@@ -1,0 +1,74 @@
+{
+  "info": {
+    "name": "SIGECAT — Demo del backend Azure",
+    "description": "Seleccionar el entorno privado SIGECAT Azure — Administración. Ejecutar 01 para obtener un JWT y después las consultas. JWT del equipo: 15 minutos. Ejecutar 02 para renovar y conservar el nuevo token. Esta colección no crea niños, grupos ni ciclos. PIN exclusivamente local. El frontend sigue aplazado.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{jwt}}", "type": "string" }] },
+  "item": [
+    {
+      "name": "01 — Activar administración y obtener JWT",
+      "request": {
+        "method": "POST",
+        "auth": { "type": "noauth" },
+        "header": [
+          { "key": "Ocp-Apim-Subscription-Key", "value": "{{apimClave}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/acceso/equipo/activar",
+        "body": { "mode": "raw", "raw": "{\n  \"token\": \"{{tokenEnlace}}\",\n  \"dispositivoId\": \"{{dispositivoId}}\"\n}", "options": { "raw": { "language": "json" } } },
+        "description": "El dispositivoId debe mantenerse: el enlace se liga a él al activar. No usar un UUID distinto en cada llamada. No enviar PIN."
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('RF-111: activación correcta', () => pm.response.to.have.status(200));",
+        "if (pm.response.code === 200) {",
+        "  const sesion = pm.response.json();",
+        "  pm.environment.set('jwt', sesion.jwt);",
+        "  pm.environment.set('tokenRenovacion', sesion.tokenRenovacion);",
+        "  pm.environment.set('cuentaId', sesion.contexto.cuentaId);",
+        "}"
+      ] } }]
+    },
+    {
+      "name": "02 — Renovar JWT y token de renovación",
+      "request": {
+        "method": "POST",
+        "auth": { "type": "noauth" },
+        "header": [
+          { "key": "Ocp-Apim-Subscription-Key", "value": "{{apimClave}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/acceso/renovar",
+        "body": { "mode": "raw", "raw": "{\n  \"tokenRenovacion\": \"{{tokenRenovacion}}\",\n  \"dispositivoId\": \"{{dispositivoId}}\"\n}", "options": { "raw": { "language": "json" } } }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('RF-112: renovación correcta', () => pm.response.to.have.status(200));",
+        "if (pm.response.code === 200) {",
+        "  const sesion = pm.response.json();",
+        "  pm.environment.set('jwt', sesion.jwt);",
+        "  pm.environment.set('tokenRenovacion', sesion.tokenRenovacion);",
+        "}"
+      ] } }]
+    },
+    {
+      "name": "03 — Mi sesión y roles",
+      "request": { "method": "GET", "header": [{ "key": "Ocp-Apim-Subscription-Key", "value": "{{apimClave}}" }], "url": "{{baseUrl}}/yo" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('RF-102: sesión autenticada', () => pm.response.to.have.status(200));"] } }]
+    },
+    {
+      "name": "04 — Listar cuentas",
+      "request": { "method": "GET", "header": [{ "key": "Ocp-Apim-Subscription-Key", "value": "{{apimClave}}" }], "url": "{{baseUrl}}/cuentas" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('RF-102: administración consulta cuentas', () => pm.response.to.have.status(200));"] } }]
+    },
+    {
+      "name": "05 — Listar ciclos",
+      "request": { "method": "GET", "header": [{ "key": "Ocp-Apim-Subscription-Key", "value": "{{apimClave}}" }], "url": "{{baseUrl}}/ciclos" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('RF-102: administración consulta ciclos', () => pm.response.to.have.status(200));"] } }]
+    },
+    {
+      "name": "06 — Consultar ciclo abierto",
+      "request": { "method": "GET", "header": [{ "key": "Ocp-Apim-Subscription-Key", "value": "{{apimClave}}" }], "url": "{{baseUrl}}/ciclos/abierto" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('RF-102: consulta autenticada del ciclo abierto', () => pm.response.to.have.status(200));"] } }]
+    }
+  ]
+}

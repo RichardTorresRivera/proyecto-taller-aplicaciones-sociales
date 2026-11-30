@@ -1,0 +1,42 @@
+{
+  "version": "1.0",
+  "fecha": "2026-10-12",
+  "agente": "OpenCode",
+  "modelo": "openai/gpt-6.1-sol",
+  "tareas": ["T001-20", "T001-25", "T001-26"],
+  "solicitud": "Desplegar backend en grupo propio con sesion personal Azure CLI; aplazar Static Web Apps por restricciones Students",
+  "alcance": [".gitignore", "infra/main.bicep", "infra/modulos/funciones.bicep", "infra/scripts/desplegar.py", "infra/scripts/preparar-roles.mjs", ".github/workflows/despliegue.yml", "api/host.json", "api/pruebas/infra/", "api/test/integracion/base/migraciones-bd.test.ts", "infra/README.md", "docs/backend-implementacion.md"],
+  "resultadosLocales": {
+    "npmTest": "180 pasan: 1 cliente y 179 API; cero omitidos",
+    "typecheck": "Pasa raiz y API",
+    "lint": "Pasa",
+    "buildApi": "Pasa",
+    "openapi": "65 operaciones y 186 schemas",
+    "bicep": "Compila; 8 tests pasan",
+    "python": "3 tests de orquestacion con dobles de CLI pasan",
+    "actionlint": "v1.7.12 pasa en todos los workflows, sin ShellCheck/Pyflakes",
+    "diff": "git diff --check pasa"
+  },
+  "azure": {
+    "grupo": "rg-sigecat-prod",
+    "regionRecursos": "canadacentral",
+    "autenticacion": "Sesion personal Azure CLI; no App registration ni OIDC",
+    "web": "Aplazada; origen reservado https://sigecat.invalid, no entregar enlaces a usuarios",
+    "bootstrap": "Key Vault creado, rol Secrets Officer del operador y acceso verificados",
+    "plan": "What-if completado sin SWA; asignaciones a identidades nuevas Unsupported en vista previa",
+    "infraestructura": "Succeeded; primera creacion de Functions fallo por app setting mayor de100 caracteres; corregido. PostgreSQL16, Flex, Storage, APIM y monitoreo creados",
+    "secretos": "Credenciales conservadas/generadas en Key Vault y referencias de Functions refrescadas",
+    "publicacion": "Paquete publicado mediante CLI/OneDeploy; 71 funciones cargadas y sitio Running",
+    "configuracionReal": "MaximumInstanceCount5, memoria2048, HTTP10 y alwaysReady vacio confirmados mediante Azure CLI",
+    "migraciones": "Runner completado tras corregir grant administrativo con SET TRUE/INHERIT FALSE. Test PostgreSQL de dos otorgantes pasa. Ninguna migracion editada. Firewall temporal eliminado",
+    "host": "GET directo /api/yo sin clave de host devuelve401",
+    "apim": "Activacion final Succeeded; suscripcion tecnica app-movil-prod creada y clave almacenada como apim-clave-app-movil en Key Vault",
+    "urlApi": "https://sigecat-api-prod-3nvjov55n4pmw.azure-api.net/v1",
+    "referenciasKeyVault": "Todas las referencias de aplicacion Resolved",
+    "presupuesto": "Mensual5 con correo autorizado verificado; alerta no detiene recursos",
+    "smoke": "Cinco casos HTTP pasan: APIM sin suscripcion401, APIM con suscripcion sin JWT401 generico, Functions sin host key401, Functions con host key sin JWT401 generico, activacion con token inexistente via APIM401 generico",
+    "verificacionBd": "33 migraciones confirmadas, TLS activo y has_table_privilege del rol API sobre identidad_real SELECT=false. Firewall temporal eliminado",
+    "pendientes": ["Cuenta administrativa inicial", "Frontend", "Carga en nube y operaciones autenticadas", "CI remota/OIDC"]
+  },
+  "notas": "Infraestructura, publicacion y smoke de seguridad completados; no acredita piloto, carga ni todos los endpoints autenticados. No se editaron specs ni constitucion ni el cambio previo del usuario en package.json. No hay commit/push. Secretos en Key Vault y temporales0600 fuera de Git con limpieza; parametro temporal interrumpido eliminado y orquestador local acotado en /tmp/opencode. Suites de tests ejecutadas solo sobre PostgreSQL/Azurite locales; contenedores detenidos al terminar."
+}

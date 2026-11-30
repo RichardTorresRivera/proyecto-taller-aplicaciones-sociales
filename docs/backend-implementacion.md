@@ -4,6 +4,100 @@ Estado documental al 2026-10-11, rama `backend/001-003`. **Alcance: backend comp
 
 ## Evidencia disponible
 
+### Documentación Swagger pública en Azure (2026-10-12)
+
+T001-154/RNF-106 autorizado y registrado antes de implementar. Swagger UI
+Dist5.33.2 con SHA512 verificado se publicó junto al contrato OpenAPI en
+Storage separado `sigecatdocsprod3nvjov55`, Canada Central. URL:
+`https://sigecatdocsprod3nvjov55.z9.web.core.windows.net/`.
+HTML, JS, CSS y OpenAPI responden200 con MIME correcto por HTTPS; contrato
+mantiene59 rutas/65 operaciones y servidor backend real. No hay credenciales
+preconfiguradas, validador externo ni persistencia de autorización.
+
+Preflight permite origen documental y no concede ACAO al origen ajeno;
+`/yo` con suscripción sin JWT sigue401 y permite al navegador leer el rechazo
+desde Swagger. Primera corrección de401 fue rechazada por doble escape de
+expresiones al leer políticas XML: GET `format=rawxml` preserva las expresiones;
+corrección aplicada y verificada tras propagación APIM. Se conservan JWT,
+política global, origen frontend y permisos operativos. `URL_WEB` sigue
+`https://sigecat.invalid`; no es el frontend. Ambos Storage mantienen
+blobPublico=false; documentación además tiene claves compartidas=false.
+
+Checks: npm test180, typecheck/lint pasan;6 tests Python de documentación,
+3 Node (incluida plantilla),8 de Bicep backend y5 Python de orquestación pasan.
+Actionlint válido. CI incluye las nuevas pruebas, sin ejecución remota acreditada.
+Renderizado en navegador real y costo medido pendientes: no hay Chrome/Chromium
+en este equipo. Guía: [documentación Azure](documentacion-api-azure.md).
+Evidencia: `docs/agent-trace/backend-documentacion-azure.json`.
+
+### Despliegue manual Students sin frontend (2026-10-12)
+
+El usuario autorizó usar su sesión personal Azure CLI, el grupo propio
+`rg-sigecat-prod` y aplazar Static Web Apps. La política Students restringe
+regiones: PostgreSQL no está disponible para esta suscripción en eastus2,
+centralus fue rechazado por política y canadacentral ofrece ambos servicios.
+El grupo conserva eastus2 como ubicación de metadatos; los recursos usan
+canadacentral. Ninguna región SWA soportada está autorizada actualmente.
+
+Key Vault creado y acceso del operador comprobado. What-if ejecutado con
+`publicarWeb=false`, sin recursos web; las asignaciones con identidades nuevas
+aparecen como Unsupported en what-if y requieren despliegue para verificarse.
+La primera creación rechazó Functions por un nombre de app setting mayor de100
+caracteres: el ajuste HTTP extendido se trasladó a `host.json`, conservando la
+protección de telemetría. Reintento de infraestructura Succeeded: PostgreSQL16,
+Functions Flex, Storage, APIM y monitoreo creados; secretos persistentes y refresco
+de referencias completados. Paquete publicado mediante Azure CLI/OneDeploy;
+71 funciones cargadas; host sin clave responde401 y configuración real confirma
+maximumInstanceCount5, memoria2048, HTTP10 y alwaysReady vacío. Runner de
+migraciones completado y firewall temporal eliminado; `0108` detectó inicialmente
+herencia de identidad real por el grant administrativo
+de retención: preparación corregida con SET TRUE/INHERIT FALSE y test real
+de dos otorgantes. No se editó ni debilitó la migración.
+Smoke APIM: activación final Succeeded y cinco comprobaciones HTTP pasan:
+sin suscripción, sin JWT, sin clave de host y activación con token inexistente
+devuelven401; las denegaciones de aplicación/APIM con suscripción tienen cuerpo
+genérico. URL: `https://sigecat-api-prod-3nvjov55n4pmw.azure-api.net/v1`.
+Referencias Key Vault Resolved y presupuesto mensual5 con correo autorizado
+confirmados. Suscripción técnica `app-movil-prod` creada; clave conservada en
+Key Vault como `apim-clave-app-movil`, sin imprimirse. Verificación independiente
+de BD completada: 33 migraciones, sesión TLS activa y
+`has_table_privilege('sigecat_api','identidad_real','SELECT') = false`;
+firewall temporal eliminado. La cuenta administrativa inicial y cuatro consultas
+autenticadas se verificaron en la actualización demo de abajo; frontend, carga
+nube y otras operaciones siguen pendientes. No se sembraron niños/grupos/ciclos
+de demo en prod.
+La CLI actual de firewall usa `--server-name` para el
+servidor y `--name` para la regla; workflow corregido con test de regresión.
+
+Verificación posterior a la corrección: npm test180, typecheck, lint, build API,
+OpenAPI65/186, ocho tests Bicep y tres tests Python de orquestación pasan.
+Docker Desktop se inició para ejecutar pruebas locales y los contenedores
+PostgreSQL/Azurite se detuvieron después. No se usó la base de producción para
+tests. Registro: `docs/agent-trace/backend-despliegue-students.json`.
+
+### Cuenta administrativa y demo Postman (2026-10-12)
+
+El usuario autorizó ejecutar el bootstrap oficial de administración y preparar
+la demo. Cuenta creada; enlace y UUID de dispositivo conservados en archivos
+privados fuera de Git, sin imprimir credenciales. Firewall de bootstrap cerrado.
+La primera activación por APIM devolvió401, pero Functions directa y `/yo` con
+JWT válido dieron200: la política comparaba `Request.Url.Path` después de la
+reescritura hacia `/api`. Se corrigieron las comprobaciones de ruta a
+`Request.OriginalUrl.Path` para acceso, tamaño sync y no-store, con regresión
+Bicep; JWT sigue obligatorio fuera de POST acceso. Se aplicó únicamente la
+política API, sin reemitir credenciales ni redeplegar los servicios.
+
+Verificación real via APIM: activación200, `/yo`200, `/cuentas`200, `/ciclos`200,
+`/ciclos/abierto`200; renovación200 y `/yo` con JWT renovado200. `/yo` sin JWT
+mantiene401. Sesión más reciente guardada en entorno Postman privado0600,
+carpeta0700. No acredita todos los endpoints ni añade roles de coordinación.
+
+[Guía de demo](demo-api-postman.md), colección sin secretos
+`api/postman/demo.postman_collection.json` y contrato OpenAPI Azure generado
+fuera del repositorio. Checks finales: npm test180, typecheck y lint pasan;
+3 tests de colección,8 Bicep y4 Python pasan. Traza:
+`docs/agent-trace/backend-demo-postman.json`.
+
 ### Ejecución previa de integración del principal
 
 Comprobaciones locales registradas por el principal el 2026-10-11 (Lima; 2026-10-12 UTC), sobre `backend/001-003`, incluidas fases posteriores al primer corte. Esta tabla conserva la ejecución anterior; **174 es conteo preliminar, no cierre actual tras feedback/corrección calculada0310**. El principal actualizará sus resultados y `agent-trace/backend-integracion.json` con la próxima pasada final; documentación no ejecutó ni declara esos tests/typecheck/lint. Las trazas ajenas mantienen sus evidencias históricas.

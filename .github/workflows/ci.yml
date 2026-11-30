@@ -50,6 +50,7 @@ jobs:
           az bicep install --version v0.48.1
           az bicep build --file infra/main.bicep --outfile "$RUNNER_TEMP/plantilla.json"
           az bicep build --file infra/bootstrap.bicep --outfile "$RUNNER_TEMP/bootstrap.json"
+          az bicep build --file infra/documentacion.bicep --outfile "$RUNNER_TEMP/documentacion.json"
       - name: Migraciones inmutables
         run: |
           git fetch origin main
@@ -59,7 +60,14 @@ jobs:
       - name: Tests completos (globalSetup crea y migra bases aisladas)
         run: npm test
       - name: Tests de infraestructura compilada y scripts de despliegue
-        run: node --test api/pruebas/infra/plantilla.test.mjs api/pruebas/infra/despliegue.test.mjs
+        run: |
+          node --test api/pruebas/infra/plantilla.test.mjs api/pruebas/infra/despliegue.test.mjs
+          PYTHONDONTWRITEBYTECODE=1 python3 api/pruebas/infra/despliegue.test.py
+      - name: Tests de documentacion publica y coleccion Postman
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 python3 api/pruebas/documentacion/documentacion.test.py
+          node --test api/pruebas/documentacion/documentacion.test.mjs
+          node --test api/pruebas/postman/demo.test.mjs
       - name: Compilar API
         run: npm run build --prefix api
       - name: Informe RF y RNF

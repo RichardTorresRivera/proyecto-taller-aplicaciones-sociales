@@ -1,0 +1,31 @@
+{
+  "version": "1.0",
+  "fecha": "2026-10-12",
+  "agente": "OpenCode",
+  "modelo": "openai/gpt-6.1-sol",
+  "tarea": "T001-154",
+  "autorizacion": "Usuario autoriza actualizar spec001/tareas y publicar Swagger UI/OpenAPI en Azure Storage separado",
+  "alcance": ["specs/001-acceso-y-roles/", ".github/workflows/ci.yml", "infra/documentacion.bicep", "infra/documentacion/", "infra/scripts/preparar-documentacion.py", "infra/scripts/publicar-documentacion.py", "infra/main.bicep", "infra/modulos/apim.bicep", "infra/politicas/api.xml", "infra/politicas/global.xml", "infra/scripts/desplegar.py", "api/pruebas/documentacion/", "api/pruebas/infra/despliegue.test.py", "docs/documentacion-api-azure.md", "docs/backend-implementacion.md", "infra/README.md"],
+  "resultadosLocales": {
+    "npmTest": "180 pasan: 1 cliente y 179 API; cero omitidos",
+    "typecheck": "Pasa raiz y API",
+    "lint": "Pasa",
+    "documentacionPython": "6 tests pasan, incluida preservacion JWT/cuerpo401, CORS explicito y lectura rawxml para no duplicar escape de expresiones",
+    "documentacionNode": "3 tests pasan, incluida compilacion Bicep del Storage exclusivo",
+    "bicepBackend": "8 tests pasan",
+    "orquestacion": "5 tests Python pasan; backend conserva origen documental de Key Vault",
+    "assets": "Swagger UI Dist5.33.2 real descargado y SHA512 verificado; no dependencias nuevas en cliente/API",
+    "actionlint": "v1.7.12 pasa sin ShellCheck/Pyflakes; CI incluye tests de documentacion y Postman"
+  },
+  "azure": {
+    "publicacion": "Storage sigecatdocsprod3nvjov55 creado; HTML/JS/CSS/OpenAPI sirven200 por HTTPS",
+    "url": "https://sigecatdocsprod3nvjov55.z9.web.core.windows.net/",
+    "cors": "Preflight acepta origen documental y rechaza ajeno. GET /yo con suscripcion sin JWT401 contiene ACAO del origen documental. No se abrio JWT ni permisos comodin",
+    "http": "Assets200 con MIME correcto, OpenAPI3.1 con59 rutas/65 operaciones y servidorAzure real",
+    "aislamiento": "Storage operativo conserva blobPublico=false; docs blobPublico=false, clavesCompartidas=false, HTTPS=true; URL_WEB sigue https://sigecat.invalid",
+    "navegadorReal": "No ejecutado; no hay Chromium/Chrome disponible",
+    "correcciones": "PUT401 rechazado inicialmente por expresiones escapadas dos veces al leer XML. GET format=rawxml conserva expresiones, actualizacion acotada aceptada y HTTP final pasa tras propagacion APIM",
+    "pendientes": "Prueba de renderizado en navegador real y costo medido; CI remota no ejecutada"
+  },
+  "notas": "No toca cambios previos del usuario en package.json ni publica credenciales. Sin commit/push. Swagger autoriza solo en memoria; sin CDN de scripts, validador externo ni permisos comodin. Se conserva URL_WEB y almacenamiento operativo privado. Suites de tests solo en BD local; contenedores detenidos al terminar."
+}
