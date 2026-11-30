@@ -266,7 +266,7 @@ test('RF-1205 RNF-1202: la preparacion federa solo prod, asigna roles minimos si
   for (const id of rolesPlantilla) assert.equal(condicion.split(id).length, 3, `el rol ${id} debe figurar en escritura y borrado`);
   assert.ok(!JSON.stringify(az).includes('Owner'));
 
-  assert.equal(az.filter((a) => a[0] === 'provider' && a[1] === 'register').length, 9);
+  assert.equal(az.filter((a) => a[0] === 'provider' && a[1] === 'register').length, 10);
   const entornoProd = gh.find((l) => l.args.includes('PUT'));
   assert.deepEqual(JSON.parse(entornoProd.entrada), { prevent_self_review: true, reviewers: [{ type: 'User', id: 42 }], deployment_branch_policy: { protected_branches: false, custom_branch_policies: true } });
   const variables = Object.fromEntries(gh.filter((l) => l.args[0] === 'variable').map((l) => [l.args[2], l.args[l.args.indexOf('--body') + 1]]));
@@ -290,6 +290,20 @@ test('RF-1205: repetir la preparacion no duplica la credencial, los roles ni la 
   assert.ok(!texto.some((t) => t.startsWith('identity federated-credential create')));
   assert.ok(!texto.some((t) => t.startsWith('role assignment create')));
   assert.ok(!texto.some((t) => t.includes('--method POST')));
+});
+
+test('RF-1205: PUBLICAR_WEB=false omite validar UBICACION_WEB, pasa publicarWeb=false al what-if y publica variables web en GitHub', async () => {
+  const directorio = mkdtempSync(join(tmpdir(), 'sigecat-preparar-'));
+  const llamadas = doblesPreparacion(directorio);
+  const azPath = join(directorio, 'az');
+  writeFileSync(azPath, readFileSync(azPath, 'utf8')
+    .replace("if (a.startsWith('policy assignment list')) decir('');", "if (a.startsWith('policy assignment list')) decir('mexicocentral');")
+    .replace("if (a.startsWith('functionapp list-flexconsumption-locations')) decir('eastus\\neastus2');", "if (a.startsWith('functionapp list-flexconsumption-locations')) decir('mexicocentral');")
+    .replace("const p = JSON.parse(fs.readFileSync(archivo, 'utf8')).parameters;", "const p = JSON.parse(fs.readFileSync(archivo, 'utf8')).parameters;\n  if (p.publicarWeb.value !== false || p.urlWebExterna.value !== 'https://web.example') { console.error('parametros web invalidos'); process.exit(1); }"));
+  await preparar(directorio, { UBICACION: 'mexicocentral', UBICACION_WEB: 'eastus2', PUBLICAR_WEB: 'false', URL_WEB_EXTERNA: 'https://web.example' }, ['--what-if']);
+  const variables = Object.fromEntries(llamadas().filter((l) => l.bin === 'gh' && l.args[0] === 'variable').map((l) => [l.args[2], l.args[l.args.indexOf('--body') + 1]]));
+  assert.equal(variables.PUBLICAR_WEB, 'false');
+  assert.equal(variables.URL_WEB_EXTERNA, 'https://web.example');
 });
 
 test('RF-1205: la preparacion se detiene si Functions Flex no existe en la region', async () => {

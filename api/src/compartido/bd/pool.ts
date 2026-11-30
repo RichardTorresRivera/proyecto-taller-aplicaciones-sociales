@@ -5,7 +5,8 @@ let pool: Pool | undefined;
 export function obtenerPool(): Pool {
   if (!pool) {
     const connectionString = configuracionBaseDatos().url;
-    pool = new Pool({ connectionString, max: 3, idleTimeoutMillis: 10000, connectionTimeoutMillis: 5000, options: "-c timezone=America/Lima -c statement_timeout=15000" });
+    const max = Math.max(1, Number(process.env.PG_POOL_MAX ?? 3) || 3);
+    pool = new Pool({ connectionString, max, idleTimeoutMillis: 10000, connectionTimeoutMillis: 5000, options: "-c timezone=America/Lima -c statement_timeout=15000" });
   }
   return pool;
 }

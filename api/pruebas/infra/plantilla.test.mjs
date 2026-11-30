@@ -233,6 +233,8 @@ test('RNF-403 RF-407: evidencias en contenedor privado, sin versionado ni papele
 test('RNF-103 RNF-104: SWA puede aplazarse sin abrir CORS ni desplegar recursos web', () => {
   assert.equal(plantilla.parameters.publicarWeb.defaultValue, true);
   assert.equal(plantilla.parameters.urlWebExterna.defaultValue, 'https://sigecat.invalid');
+  assert.equal(plantilla.parameters.habilitarAsistenteLlm.defaultValue, false);
+  assert.equal(plantilla.parameters.crearPresupuesto.defaultValue, true);
   const web = plantilla.resources.find((recurso) => recurso.name === 'web');
   assert.equal(web.condition, "[parameters('publicarWeb')]");
   assert.match(plantilla.outputs.nombreWeb.value, /if\(parameters\('publicarWeb'\)/);
