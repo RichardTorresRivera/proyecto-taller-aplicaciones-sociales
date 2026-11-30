@@ -2,6 +2,7 @@ param nombre string
 param ubicacion string
 param correoPresupuesto string
 param inicioPresupuesto string
+param crearPresupuesto bool = true
 
 resource registros 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   name: '${nombre}-registros'
@@ -26,7 +27,7 @@ resource telemetria 'Microsoft.Insights/components@2020-02-02' = {
     publicNetworkAccessForQuery: 'Enabled'
   }
 }
-resource presupuesto 'Microsoft.Consumption/budgets@2023-05-01' = {
+resource presupuesto 'Microsoft.Consumption/budgets@2023-05-01' = if (crearPresupuesto) {
   name: 'presupuesto-sigecat-prod'
   properties: {
     category: 'Cost'

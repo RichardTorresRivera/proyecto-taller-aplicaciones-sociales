@@ -19,6 +19,8 @@ param correoAlertas string = ''
 param jwtKid string = 'prod-1'
 param jwtKidAnterior string = ''
 param publicarPoliticas bool = true
+param habilitarAsistenteLlm bool = false
+param crearPresupuesto bool = true
 @secure()
 param claveAdministracion string
 
@@ -43,7 +45,7 @@ module web 'modulos/web.bicep' = if (publicarWeb) {
 var urlWeb = publicarWeb ? web!.outputs.url : urlWebExterna
 module monitoreo 'modulos/monitoreo.bicep' = {
   name: 'monitoreo'
-  params: { nombre: '${prefijo}-telemetria-${entorno}', ubicacion: ubicacion, correoPresupuesto: correoPresupuesto, inicioPresupuesto: inicioPresupuesto }
+  params: { nombre: '${prefijo}-telemetria-${entorno}', ubicacion: ubicacion, correoPresupuesto: correoPresupuesto, inicioPresupuesto: inicioPresupuesto, crearPresupuesto: crearPresupuesto }
 }
 module funciones 'modulos/funciones.bicep' = {
   name: 'funciones'
@@ -54,6 +56,7 @@ module funciones 'modulos/funciones.bicep' = {
     paquetesUri: almacenamiento.outputs.paquetesUri
     bovedaUri: secretos.outputs.uri
     conexionTelemetria: monitoreo.outputs.conexion
+    habilitarAsistenteLlm: habilitarAsistenteLlm
   }
 }
 module apim 'modulos/apim.bicep' = {
