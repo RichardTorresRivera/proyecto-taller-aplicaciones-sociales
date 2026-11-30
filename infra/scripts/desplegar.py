@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import secrets
 import subprocess
+import time
 from urllib.parse import quote
 
 
@@ -75,8 +76,20 @@ def principal():
     ruta_parametros = Path(os.environ['RUNNER_TEMP']) / 'sigecat-parametros.json'
     if opciones.activar_apim:
         boveda = os.environ['NOMBRE_BOVEDA']
-        claves = azure('functionapp', 'keys', 'list', '--resource-group', grupo, '--name', os.environ['NOMBRE_FUNCIONES'])
-        guardar_secreto(boveda, 'clave-host-funciones', claves['functionKeys']['default'])
+        clave_host = None
+        for intento in range(6):
+            try:
+                claves = azure('functionapp', 'keys', 'list', '--resource-group', grupo, '--name', os.environ['NOMBRE_FUNCIONES'])
+                clave_host = claves.get('functionKeys', {}).get('default')
+                if clave_host:
+                    break
+            except RuntimeError:
+                if intento == 5:
+                    raise
+            time.sleep(10)
+        if not clave_host:
+            raise RuntimeError('No se pudo obtener la clave de host de Functions tras publicar.')
+        guardar_secreto(boveda, 'clave-host-funciones', clave_host)
         parametros = json.loads(ruta_parametros.read_text())
         parametros['parameters']['publicarPoliticas']['value'] = True
         guardar_temporal(ruta_parametros.name, json.dumps(parametros))
@@ -95,11 +108,14 @@ def principal():
         'jwtKidAnterior': os.environ.get('JWT_KID_ANTERIOR') or '',
         'publicarPoliticas': False,
         'publicarWeb': os.environ.get('PUBLICAR_WEB', 'true') == 'true',
+        'crearPresupuesto': os.environ.get('CREAR_PRESUPUESTO', 'true') == 'true',
         'urlWebExterna': os.environ.get('URL_WEB_EXTERNA') or 'https://sigecat.invalid',
         'origenDocumentacion': os.environ.get('ORIGEN_DOCUMENTACION') or '',
     }
     if os.environ.get('PUBLICAR_WEB', 'true') not in ['true', 'false']:
         raise RuntimeError('PUBLICAR_WEB debe ser true o false.')
+    if os.environ.get('CREAR_PRESUPUESTO', 'true') not in ['true', 'false']:
+        raise RuntimeError('CREAR_PRESUPUESTO debe ser true o false.')
     if not configuracion['urlWebExterna'].startswith('https://'):
         raise RuntimeError('URL_WEB_EXTERNA debe usar HTTPS.')
     if not configuracion['correoPresupuesto'] or not configuracion['inicioPresupuesto']:
@@ -118,10 +134,13 @@ def principal():
             raise RuntimeError('What-if requiere el grupo y una boveda existente; no crea recursos ni secretos.')
         boveda = bovedas[0]['name']
     # El principal OIDC necesita Secrets Officer en esta boveda, concedido por el responsable.
-    if not configuracion['origenDocumentacion']:
-        secretos = azure('keyvault', 'secret', 'list', '--vault-name', boveda)
-        if any(item['name'] == 'origen-documentacion' for item in secretos):
-            configuracion['origenDocumentacion'] = leer_secreto(boveda, 'origen-documentacion')
+    asistente_clave_env = os.environ.get('ASISTENTE_CLAVE', '').strip()
+    if asistente_clave_env and not solo_plan:
+        guardar_secreto(boveda, 'asistente-clave', asistente_clave_env)
+    secretos = azure('keyvault', 'secret', 'list', '--vault-name', boveda)
+    if not configuracion['origenDocumentacion'] and any(item['name'] == 'origen-documentacion' for item in secretos):
+        configuracion['origenDocumentacion'] = leer_secreto(boveda, 'origen-documentacion')
+    configuracion['habilitarAsistenteLlm'] = any(item['name'] == 'asistente-clave' for item in secretos)
     if configuracion['origenDocumentacion'] and not configuracion['origenDocumentacion'].startswith('https://'):
         raise RuntimeError('ORIGEN_DOCUMENTACION debe usar HTTPS.')
     clave_admin = leer_secreto(boveda, 'bd-clave-administracion', crear=not solo_plan)

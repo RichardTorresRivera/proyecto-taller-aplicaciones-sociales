@@ -82,7 +82,7 @@ def principal(argumentos):
     despliegue = azure('deployment', 'group', 'show', '--resource-group', argumentos.grupo, '--name', 'sigecat-prod')
     salidas = {nombre: fila['value'] for nombre, fila in despliegue['properties']['outputs'].items()}
     raiz = Path(__file__).resolve().parents[2]
-    with tempfile.TemporaryDirectory(prefix='sigecat-documentacion-', dir='/tmp/opencode') as temporal:
+    with tempfile.TemporaryDirectory(prefix='sigecat-documentacion-', dir=os.environ.get('RUNNER_TEMP')) as temporal:
         plantilla = Path(temporal) / 'documentacion.json'
         if os.environ.get('BICEP_BIN'):
             subprocess.run([os.environ['BICEP_BIN'], 'build', str(raiz / 'infra/documentacion.bicep'), '--outfile', str(plantilla)], check=True)

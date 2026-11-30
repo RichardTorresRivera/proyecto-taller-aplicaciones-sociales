@@ -37,6 +37,8 @@ cd "$RAIZ"
 GRUPO=${GRUPO:-rg-sigecat-prod}
 UBICACION=${UBICACION:-eastus2}
 UBICACION_WEB=${UBICACION_WEB:-eastus2}
+PUBLICAR_WEB=${PUBLICAR_WEB:-true}
+URL_WEB_EXTERNA=${URL_WEB_EXTERNA:-https://sigecat.invalid}
 IDENTIDAD=${IDENTIDAD:-id-sigecat-github}
 CORREO_ALERTAS=${CORREO_ALERTAS:-}
 INICIO_PRESUPUESTO=${INICIO_PRESUPUESTO:-$(date -u +%Y-%m-01T00:00:00Z)}
@@ -45,7 +47,7 @@ IMPEDIR_AUTOAPROBACION=${IMPEDIR_AUTOAPROBACION:-si}
 EMISOR_GITHUB=https://token.actions.githubusercontent.com
 AUDIENCIA=api://AzureADTokenExchange
 PROVEEDORES=(Microsoft.Web Microsoft.ApiManagement Microsoft.DBforPostgreSQL Microsoft.KeyVault Microsoft.Storage
-  Microsoft.Insights Microsoft.OperationalInsights Microsoft.AlertsManagement Microsoft.Consumption Microsoft.ManagedIdentity)
+  Microsoft.Insights Microsoft.OperationalInsights Microsoft.AlertsManagement Microsoft.Consumption Microsoft.ManagedIdentity Microsoft.Quota)
 # Unicos roles que infra/modulos/permisos.bicep asigna a Functions y APIM.
 ROLES_DELEGABLES="ba92f5b4-2d11-453d-a403-e96b0029c9fe, 974c5e8b-45b9-4653-ba55-5f855dd0fb88, 0a9a7e1f-b9d0-4cc4-a60d-0319b160aaa3, 4633458b-17de-408a-b874-0445c86b69e6"
 CONDICION="((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$ROLES_DELEGABLES})) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$ROLES_DELEGABLES}))"
@@ -75,7 +77,9 @@ paso "Regiones"
 PERMITIDAS=$( { leer_az '' policy assignment list --disable-scope-strict-match --query "[].parameters.listOfAllowedLocations.value[]" --output tsv 2>/dev/null || true; } | sort -u | tr '\n' ' ')
 if [[ -n ${PERMITIDAS//[[:space:]]/} ]]; then
   echo "Regiones permitidas por politica: $PERMITIDAS"
-  for region in "$UBICACION" "$UBICACION_WEB"; do
+  REGIONES_A_VALIDAR=("$UBICACION")
+  [[ $PUBLICAR_WEB == true ]] && REGIONES_A_VALIDAR+=("$UBICACION_WEB")
+  for region in "${REGIONES_A_VALIDAR[@]}"; do
     [[ " $PERMITIDAS " == *" $region "* ]] || { echo "La region $region no esta permitida; elige otra con UBICACION/UBICACION_WEB." >&2; exit 1; }
   done
 else
@@ -137,10 +141,11 @@ if [[ $WHAT_IF == 1 ]]; then
     chmod 600 "$temporal"
     trap 'rm -f "$temporal"' EXIT
     # Clave de administracion ficticia: el what-if no la guarda y desplegar.py genera la real en Key Vault.
-    UBICACION="$UBICACION" UBICACION_WEB="$UBICACION_WEB" CORREO_PRESUPUESTO="$CORREO_PRESUPUESTO" \
-      CORREO_ALERTAS="$CORREO_ALERTAS" INICIO_PRESUPUESTO="$INICIO_PRESUPUESTO" python3 - "$temporal" <<'PARAMETROS'
+    UBICACION="$UBICACION" UBICACION_WEB="$UBICACION_WEB" PUBLICAR_WEB="$PUBLICAR_WEB" URL_WEB_EXTERNA="$URL_WEB_EXTERNA" \
+      CORREO_PRESUPUESTO="$CORREO_PRESUPUESTO" CORREO_ALERTAS="$CORREO_ALERTAS" INICIO_PRESUPUESTO="$INICIO_PRESUPUESTO" python3 - "$temporal" <<'PARAMETROS'
 import json, os, secrets, sys
 valores = {"ubicacion": os.environ["UBICACION"], "ubicacionWeb": os.environ["UBICACION_WEB"],
+           "publicarWeb": os.environ["PUBLICAR_WEB"] == "true", "urlWebExterna": os.environ["URL_WEB_EXTERNA"],
            "correoPresupuesto": os.environ["CORREO_PRESUPUESTO"], "correoAlertas": os.environ["CORREO_ALERTAS"],
            "inicioPresupuesto": os.environ["INICIO_PRESUPUESTO"], "claveAdministracion": "SgC9!" + secrets.token_urlsafe(32)}
 json.dump({"$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#", "contentVersion": "1.0.0.0",
@@ -176,6 +181,8 @@ if [[ $GITHUB == 1 ]]; then
   definir AZURE_SUBSCRIPTION_ID "$SUSCRIPCION"
   definir AZURE_UBICACION "$UBICACION"
   definir AZURE_UBICACION_WEB "$UBICACION_WEB"
+  definir PUBLICAR_WEB "$PUBLICAR_WEB"
+  definir URL_WEB_EXTERNA "$URL_WEB_EXTERNA"
   definir CORREO_PRESUPUESTO "$CORREO_PRESUPUESTO"
   definir INICIO_PRESUPUESTO "$INICIO_PRESUPUESTO"
   [[ -n $CORREO_ALERTAS ]] && definir CORREO_ALERTAS "$CORREO_ALERTAS"
