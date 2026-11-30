@@ -1,0 +1,25 @@
+{
+  "version": "1.0",
+  "fecha": "2026-11-30",
+  "agente": "GitHub Copilot Coding Agent",
+  "solicitud": "Corregir el job verificar / verificar fallido en Actions.",
+  "rama": "copilot/fix-verificar-job-failure",
+  "spec": "specs/012-despliegue-y-recorrido",
+  "tarea": "T012-01",
+  "alcance": [
+    "api/openapi.json"
+  ],
+  "problema": "La verificación OpenAPI detectó PG_POOL_MAX en el runtime, pero la variable no figuraba en x-configuracion.variables.",
+  "solucion": "Añadir PG_POOL_MAX al inventario de variables documentadas, en coherencia con el pool de API y la configuración Bicep.",
+  "verificacion": {
+    "openapi": "PASÓ: node api/scripts/verificar-openapi.mjs; 80 operaciones y 207 schemas.",
+    "npmTest": "PASÓ: 82 suites/340 tests de app y 53 suites/349 tests de API.",
+    "typecheck": "PASÓ: npm run typecheck.",
+    "lint": "PASÓ: npm run lint.",
+    "diff": "PASÓ: git diff --check.",
+    "secrets": "PASÓ: runtime-tools-secret_scanning sin detecciones."
+  },
+  "limites": [
+    "No se marca T012-01 completa: falta evidencia de una nueva ejecución remota de CI."
+  ]
+}
