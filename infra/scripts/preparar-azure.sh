@@ -48,8 +48,8 @@ EMISOR_GITHUB=https://token.actions.githubusercontent.com
 AUDIENCIA=api://AzureADTokenExchange
 PROVEEDORES=(Microsoft.Web Microsoft.ApiManagement Microsoft.DBforPostgreSQL Microsoft.KeyVault Microsoft.Storage
   Microsoft.Insights Microsoft.OperationalInsights Microsoft.AlertsManagement Microsoft.Consumption Microsoft.ManagedIdentity Microsoft.Quota)
-# Unicos roles que infra/modulos/permisos.bicep asigna a Functions y APIM.
-ROLES_DELEGABLES="ba92f5b4-2d11-453d-a403-e96b0029c9fe, 974c5e8b-45b9-4653-ba55-5f855dd0fb88, 0a9a7e1f-b9d0-4cc4-a60d-0319b160aaa3, 4633458b-17de-408a-b874-0445c86b69e6"
+# Unicos roles que infra/modulos/permisos.bicep y evidencias.bicep asignan a Functions y APIM.
+ROLES_DELEGABLES="ba92f5b4-2d11-453d-a403-e96b0029c9fe, 974c5e8b-45b9-4653-ba55-5f855dd0fb88, 0a9a7e1f-b9d0-4cc4-a60d-0319b160aaa3, 4633458b-17de-408a-b874-0445c86b69e6, db58b8e5-c6ad-4a2a-8342-4190687cbf4a"
 CONDICION="((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$ROLES_DELEGABLES})) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$ROLES_DELEGABLES}))"
 
 paso() { printf '\n== %s\n' "$*"; }

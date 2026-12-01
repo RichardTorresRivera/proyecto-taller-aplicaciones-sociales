@@ -27,11 +27,13 @@ resource tls 'Microsoft.DBforPostgreSQL/flexibleServers/configurations@2024-08-0
   parent: servidor
   name: 'require_secure_transport'
   properties: { value: 'ON', source: 'user-override' }
+  dependsOn: [base]
 }
 resource azure 'Microsoft.DBforPostgreSQL/flexibleServers/firewallRules@2024-08-01' = {
   parent: servidor
   name: 'servicios-azure'
   properties: { startIpAddress: '0.0.0.0', endIpAddress: '0.0.0.0' }
+  dependsOn: [tls]
 }
 output nombre string = servidor.name
 output dominio string = servidor.properties.fullyQualifiedDomainName
