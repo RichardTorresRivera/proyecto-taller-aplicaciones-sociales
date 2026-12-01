@@ -261,8 +261,8 @@ test('RF-1205 RNF-1202: la preparacion federa solo prod, asigna roles minimos si
   assert.deepEqual(roles.map((a) => a[a.indexOf('--role') + 1]), ['Contributor', 'Key Vault Secrets Officer', 'Role Based Access Control Administrator']);
   for (const a of roles) assert.equal(a[a.indexOf('--scope') + 1], '/subscriptions/suscripcion-prueba/resourceGroups/rg-sigecat-prod');
   const condicion = roles[2][roles[2].indexOf('--condition') + 1];
-  const rolesPlantilla = [...leer('infra/modulos/permisos.bicep').matchAll(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g)].map((m) => m[0]);
-  assert.equal(rolesPlantilla.length, 4);
+  const rolesPlantilla = [...new Set([...`${leer('infra/modulos/permisos.bicep')}\n${leer('infra/modulos/evidencias.bicep')}`.matchAll(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g)].map((m) => m[0]))];
+  assert.equal(rolesPlantilla.length, 5);
   for (const id of rolesPlantilla) assert.equal(condicion.split(id).length, 3, `el rol ${id} debe figurar en escritura y borrado`);
   assert.ok(!JSON.stringify(az).includes('Owner'));
 
