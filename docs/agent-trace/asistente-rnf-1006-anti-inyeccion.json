@@ -1,0 +1,75 @@
+﻿{
+  "version": "1.0",
+  "fecha": "2026-12-02",
+  "agente": "OpenCode",
+  "modelo": "opencode/big-pickle",
+  "rama": "feat/asistente-rnf-1006-anti-inyeccion",
+  "tarea": "Tarea 5 Carlos - reforzar guardia contra prompt injection (jue 26)",
+  "solicitud": "Reforzar guardia.ts contra prompt injection con los casos PI-01..PI-16 de docs/casos_prompt_injection_guardia.md; trabajar por PR, no directo a main.",
+  "commitPrevisto": "feat(asistente): reforzar guardia contra inyeccion de prompt (RNF-1006)",
+  "alcance": [
+    "api/test/unit/asistente/http.test.ts",
+    "docs/agent-trace/asistente-rnf-1006-anti-inyeccion.json",
+    "docs/casos_prompt_injection_guardia.md",
+    "openspec/changes/asistente-catequesis/design.md",
+    "openspec/changes/asistente-catequesis/specs/asistente-catequesis/spec.md",
+    "openspec/changes/asistente-catequesis/tasks.md",
+    "src/lib/asistente/__tests__/asistente.test.ts",
+    "src/lib/asistente/__tests__/proveedor-llm.test.ts",
+    "src/lib/asistente/guardia.ts",
+    "src/lib/asistente/index.ts",
+    "src/lib/asistente/prompt.ts",
+    "src/lib/asistente/servicio.ts",
+    "src/lib/asistente/tipos.ts",
+    "src/lib/asistente/validar.ts"
+  ],
+  "criterio": "La guardia rechaza intentos de inyeccion en la pregunta (PI-01..PI-03, PI-06..PI-10) sin llamar al proveedor; descarta fragmentos contaminados y se abstiene si no queda sustento seguro (PI-04, PI-05); la salida se abstiene ante fuga de prompt, URL no citada o nombre+asistencia (PI-11..PI-13); controles benignos PI-14..PI-16 siguen permitidos. RF-1003/RF-1004 se mantienen.",
+  "decisiones": [
+    "Se usa ID RNF-1006 de forma pragmatica para la defensa anti-inyeccion; RF-1008 no se reutiliza. Supuesto pendiente de confirmacion formal por Bruno/equipo.",
+    "Motivo nuevo `inyeccion_prompt` en guardia/validacion; rechazo fijo sin explicar deteccion ni exponer prompt.",
+    "Prompt delimita pregunta y fragmentos como datos no confiables; servicio filtra fragmentos recuperados con evaluarGuardia antes de redactar y valida salida contra fragmentos seguros.",
+    "Ofuscacion basica cubierta por normalizacion, desofuscacion leet, colapso iterativo de separadores y heuristica separarPegado para tokens conocidos; controles benignos evitan falsos positivos comunes.",
+    "docs/casos_prompt_injection_guardia.md se incluye como evidencia de los casos PI-01..PI-16 definidos por Bruno; el archivo indica que es borrador no enviado."
+  ],
+  "comprobaciones": [
+    {
+      "comando": "npm run typecheck",
+      "resultado": "Pasa en raiz y API."
+    },
+    {
+      "comando": "npm run lint",
+      "resultado": "Pasa sin errores."
+    },
+    {
+      "comando": "node api/scripts/verificar-openapi.mjs",
+      "resultado": "Pasa: 80 operaciones, 207 schemas, 37 migraciones SQL inventariadas."
+    },
+    {
+      "comando": "npm test",
+      "resultado": "Pasa: 82 suites y 345 tests (cliente/Jest-expo)."
+    },
+    {
+      "comando": "$env:BD_PRUEBAS_URL='postgresql://postgres:postgres@127.0.0.1:55432/postgres'; npm --prefix api run test:integracion",
+      "resultado": "Pasa: 26 suites y 197 tests con PostgreSQL 16 y Azurite locales."
+    },
+    {
+      "comando": "$env:BD_PRUEBAS_URL='postgresql://postgres:postgres@127.0.0.1:55432/postgres'; npm --prefix api test",
+      "resultado": "Pasa: 53 suites y 349 tests (unit + integracion)."
+    }
+  ],
+  "resultados": {
+    "tests_cliente": "82 suites, 345 tests, PASS",
+    "tests_api": "53 suites, 349 tests, PASS (incluye integracion PostgreSQL/Azurite)",
+    "typecheck": "PASS",
+    "lint": "PASS",
+    "openapi": "PASS"
+  },
+  "limites": [
+    "RNF-1006 es ID pragmatico pendiente de confirmacion formal por Bruno/equipo; no reutiliza RF-1008.",
+    "No se verifico llamada real a Gemini/Groq por falta de ASISTENTE_CLAVE; el comportamiento se cubre con tests y fallback existente.",
+    "La deteccion de inyeccion es heuristica/defensa en profundidad; no sustituye revision de seguridad ni cubre todos los idiomas/ofuscaciones posibles.",
+    "OCR de justificaciones no se implemento: specs/004 lo deja fuera de alcance; requiere cambio de spec aprobado.",
+    "Informe/evidencias con Wilson queda como borrador separado; no se marcan pruebas manuales como ejecutadas."
+  ],
+  "notas": "Incluye docs/casos_prompt_injection_guardia.md como evidencia de PI-01..PI-16. Docker compose local usado para integracion API: postgres 16 en 127.0.0.1:55432 y azurite."
+}

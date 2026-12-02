@@ -4,7 +4,7 @@ import { evaluarGuardia } from "./guardia";
 import { crearPregunta } from "./normalizar";
 import { ProveedorExtractivo } from "./proveedor";
 import { fuentesUsadas, validarRespuesta } from "./validar";
-import type { Corpus, ProveedorRespuesta, RespuestaAsistente, SalidaProveedor } from "./tipos";
+import type { Corpus, Fragmento, ProveedorRespuesta, RespuestaAsistente, SalidaProveedor } from "./tipos";
 
 export const RESPUESTA_ABSTENCION =
   "No encontré sustento suficiente en el material público para responder esa pregunta. Puedes consultar a la coordinación parroquial.";
@@ -53,9 +53,12 @@ export async function consultarAsistente(
     limite: opciones.limite,
     umbral: opciones.umbral,
   });
-  if (recuperacion.fragmentos.length === 0) return abstencion(versionCorpus);
+  const fragmentosSeguros = recuperacion.fragmentos.filter(
+    (fragmento: Fragmento) => evaluarGuardia(`${fragmento.documento} ${fragmento.seccion} ${fragmento.texto}`).permitida,
+  );
+  if (fragmentosSeguros.length === 0) return abstencion(versionCorpus);
 
-  const entrada = { pregunta: consulta, fragmentos: recuperacion.fragmentos };
+  const entrada = { pregunta: consulta, fragmentos: fragmentosSeguros };
   let salida: SalidaProveedor;
   try {
     salida = await (opciones.proveedor ?? new ProveedorExtractivo()).generar(entrada);
@@ -67,8 +70,8 @@ export async function consultarAsistente(
     }
   }
 
-  if (!validarRespuesta(salida.texto, recuperacion.fragmentos).valida) return abstencion(versionCorpus);
-  const fuentes = fuentesUsadas(salida.texto, recuperacion.fragmentos);
+  if (!validarRespuesta(salida.texto, fragmentosSeguros).valida) return abstencion(versionCorpus);
+  const fuentes = fuentesUsadas(salida.texto, fragmentosSeguros);
   if (fuentes.length === 0) return abstencion(versionCorpus);
 
   const resultado: RespuestaAsistente = {

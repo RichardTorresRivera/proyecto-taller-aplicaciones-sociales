@@ -16,6 +16,7 @@
 - [x] 2.5 Validar que cada cita de la respuesta exista en los fragmentos usados (RF-1003). Hecho cuando una cita inventada se rechaza y se devuelve abstención.
 - [x] 2.6 Implementar la abstención cuando no hay fragmentos sobre el umbral (RF-1003). Hecho cuando el test recibe una respuesta de “no encontré sustento” sin texto doctrinal.
 - [x] 2.7 Implementar el fallback extractivo cuando el proveedor falla o tarda (RNF-1002). Hecho cuando el test simula un error y recibe una respuesta armada con citas.
+- [x] 2.8 Resistir inyección de instrucciones en pregunta, fragmentos y salida (RNF-1006). Hecho cuando los casos PI-01..PI-16 del proyecto se rechazan, descartan o abstienen según capa y los controles doctrinales PI-14..PI-16 siguen permitidos.
 
 ## 3. Privacidad y cuota
 

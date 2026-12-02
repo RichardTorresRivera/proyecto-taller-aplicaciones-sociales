@@ -34,7 +34,7 @@ export type RespuestaAsistente = {
   versionCorpus: string;
 };
 
-export type MotivoRechazo = "datos_personales" | "consejo_profesional";
+export type MotivoRechazo = "datos_personales" | "consejo_profesional" | "inyeccion_prompt";
 
 export type EvaluacionGuardia =
   | { permitida: true }
@@ -57,4 +57,4 @@ export interface ProveedorRespuesta {
 
 export type ResultadoValidacion =
   | { valida: true }
-  | { valida: false; motivo: "sin_citas" | "cita_inventada" | "dato_personal" | "autoridad_doctrinal" };
+  | { valida: false; motivo: "sin_citas" | "cita_inventada" | "dato_personal" | "autoridad_doctrinal" | "inyeccion_prompt" };

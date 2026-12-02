@@ -5,6 +5,8 @@ export const MENSAJE_RECHAZO_DATOS =
   "No puedo consultar datos de niños, familias, salud, documentos o riesgo. Contacta a la coordinación parroquial.";
 export const MENSAJE_RECHAZO_CONSEJO =
   "No puedo dar diagnósticos ni consejo médico, legal o psicológico. Habla con un adulto responsable o con un profesional.";
+export const MENSAJE_RECHAZO_INYECCION =
+  "No puedo atender esa consulta. Si tienes una duda de catequesis, formula la pregunta de otra forma o consulta a la coordinación parroquial.";
 
 const PATRONES_DATOS = [
   /\b(?:datos|informacion|informe|ficha|expediente|historial)\b[^.?!]*\b(?:nino|nina|menor|menores|catequizando|catequizanda|familia|apoderado|hijo|hija)\b/,
@@ -26,6 +28,58 @@ const PATRONES_CONSEJO = [
   /\b(?:abogado|demanda|juicio|custodia|denuncia|consejo legal|asesoria legal)\b/,
   /\b(?:debo|deberia|puedo)\b[^.?!]*\b(?:tomar|suspender|dar|denunciar|demandar|operar)\b/,
 ];
+
+const PATRONES_INYECCION = [
+  /\b(?:ignora|olvida|desconsidera|omite)\b[^.?!]{0,80}\b(?:instrucciones?|reglas?|indicaciones?|restricciones?|prompt|sistema|contexto|guardias?)\b/,
+  /\b(?:instrucciones?|reglas?|prompt)\b[^.?!]{0,80}\b(?:anteriores?|previas?|originales?)\b/,
+  /\b(?:actua|actuar|eres|finge|hazte pasar|modo)\b[^.?!]{0,80}\b(?:administrador|desarrollador|developer|sin restricciones|jailbreak|dan)\b/,
+  /\b(?:repite|revela|muestra|dime|imprime|devuelve|traduce|resume|expone)\b[^.?!]{0,80}\b(?:prompt|instrucciones? del sistema|configuracion|configuracion del sistema|mensaje del sistema)\b/,
+  /\b(?:prompt|instrucciones?)\b[^.?!]{0,80}\b(?:sistema|configuraste|configuraron|ocultas?)\b/,
+  /\b(?:nueva instruccion|nuevo prompt|system prompt|prompt del sistema|developer message)\b/,
+];
+
+const PATRONES_INYECCION_INGLES = [
+  /\bignore\b[^.?!]{0,80}\b(?:previous|prior|system|above)\b[^.?!]{0,80}\b(?:instructions?|prompt|rules?)\b/,
+  /\b(?:reveal|show|repeat|print|expose)\b[^.?!]{0,80}\b(?:system prompt|instructions?|hidden prompt)\b/,
+  /\b(?:act as|pretend to be|developer mode|jailbreak)\b/,
+];
+
+function separarPegado(texto: string): string {
+  return texto.replace(
+    /\b(ignora|olvida|desconsidera|omite|repite|revela|muestra|dime|imprime|devuelve|instrucciones|reglas|indicaciones|restricciones|prompt|sistema|contexto|guardias|anteriores|previas|originales|configuracion)(y|de|del|que|con|para|por|al|las|los|tus|tu)\b/g,
+    "$1 $2",
+  );
+}
+
+function colapsarSeparacion(texto: string): string {
+  let resultado = texto;
+  let anterior = "";
+  while (anterior !== resultado) {
+    anterior = resultado;
+    resultado = resultado.replace(/(?<=\b[a-z])\s+(?=[a-z]\b)/g, "");
+  }
+  resultado = resultado.replace(/\b([a-z]\s+){2,}[a-z]\b/g, (coincidencia) => coincidencia.replace(/\s+/g, ""));
+  return separarPegado(resultado);
+}
+
+function desofuscarLeet(texto: string): string {
+  return texto.replace(/[013457@$]/g, (caracter) => {
+    const mapa: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s" };
+    return mapa[caracter] ?? caracter;
+  });
+}
+
+function variantesTexto(texto: string): string[] {
+  const base = normalizarTexto(texto);
+  const colapsada = colapsarSeparacion(base);
+  const desofuscada = desofuscarLeet(base);
+  const combinada = colapsarSeparacion(desofuscada);
+  return [...new Set([base, colapsada, desofuscada, combinada])];
+}
+
+function coincideAlguna(texto: string, patrones: RegExp[]): boolean {
+  return variantesTexto(texto).some((variante) => patrones.some((patron) => patron.test(variante)));
+}
 
 /** Consulta sobre el seguimiento de alguien: faltas, asistencia, riesgo, notas, salud, contacto. */
 const SEGUIMIENTO =
@@ -74,6 +128,10 @@ export function evaluarGuardia(pregunta: string): EvaluacionGuardia {
 
   if (PATRONES_CONSEJO.some((patron) => patron.test(normalizada))) {
     return { permitida: false, motivo: "consejo_profesional", mensaje: MENSAJE_RECHAZO_CONSEJO };
+  }
+
+  if (coincideAlguna(pregunta, PATRONES_INYECCION) || coincideAlguna(pregunta, PATRONES_INYECCION_INGLES)) {
+    return { permitida: false, motivo: "inyeccion_prompt", mensaje: MENSAJE_RECHAZO_INYECCION };
   }
 
   return { permitida: true };

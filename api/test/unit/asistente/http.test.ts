@@ -64,7 +64,7 @@ test("RF-1001: sin sesión el asistente responde 401 sin consumir cuota ni consu
   expect(preguntarAsistente).not.toHaveBeenCalled();
 });
 
-test("RF-1001 RF-1008: todos los roles autenticados consultan con no-store, cuota y sin datos personales", async () => {
+test("RF-1001 RNF-1006: todos los roles autenticados consultan con no-store, cuota y sin datos personales", async () => {
   for (const rol of ["administracion", "coordinacion", "catequista", "familia", "supervision"] as Rol[]) {
     jest.mocked(autenticarPeticion).mockResolvedValue(contexto(rol));
     const r = await manejadoresAsistente.preguntar(peticion(), invocacion);
@@ -105,7 +105,7 @@ test("RF-1005: la consulta 21 de la hora responde 429 sin consultar el asistente
   expect(preguntarAsistente).toHaveBeenCalledTimes(20);
 });
 
-test("RNF-1004 RF-1008: la cuota agotada responde 429 sin consultar el asistente", async () => {
+test("RNF-1004 RNF-1006: la cuota agotada responde 429 sin consultar el asistente", async () => {
   jest.mocked(limitarPorCuenta).mockRejectedValue(new ErrorAplicacion(429, "limite_excedido"));
   const r = await manejadoresAsistente.preguntar(peticion(), invocacion);
   expect(r.status).toBe(429);
@@ -136,7 +136,7 @@ test("RNF-1004: un fallo inesperado responde 500 sin exponer detalles internos",
   expect(r.jsonBody).toEqual({ codigo: "error_interno" });
 });
 
-test("RF-1004 RF-1008: «¿Cuántas faltas tiene Juan?» responde 200 con proveedor guardia y sin fuentes", async () => {
+test("RF-1004 RNF-1006: «¿Cuántas faltas tiene Juan?» responde 200 con proveedor guardia y sin fuentes", async () => {
   jest.mocked(preguntarAsistente).mockImplementationOnce(jest.requireActual("../../../src/modulos/asistente/aplicacion/preguntar").preguntarAsistente);
   const r = await manejadoresAsistente.preguntar(peticion({ pregunta: "¿Cuántas faltas tiene Juan?" }), invocacion);
   expect(r.status).toBe(200);
