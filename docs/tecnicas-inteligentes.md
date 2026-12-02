@@ -42,6 +42,8 @@ No todas las técnicas propuestas se implementan. La idea es comparar valor, dat
 
 **Decisión.** Implementada. Es la técnica principal del proyecto porque resuelve el problema central de la coordinación sin inventar un modelo.
 
+Véanse las [recomendaciones por paso y sus límites de integración](recomendaciones-riesgo.md) y la [medición local de recursos del motor](medicion-recursos-riesgo.md).
+
 ## 2. RAG (recuperación aumentada por generación)
 
 **Qué es.** Antes de responder, el sistema busca los fragmentos más relevantes de un corpus público y solo esos fragmentos se le pasan al generador. La respuesta queda atada al material de la parroquia.

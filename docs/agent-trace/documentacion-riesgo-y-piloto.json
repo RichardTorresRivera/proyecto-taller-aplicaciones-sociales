@@ -1,0 +1,37 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-02",
+  "agente": "OpenCode",
+  "modelo": "openai/gpt-6.2-sol",
+  "rama": "adrian/entregables-taller",
+  "base": "004c7c4",
+  "tarea": "Documentar recomendaciones de riesgo, medición local y dimensionamiento del piloto",
+  "spec": "specs/007-riesgo-desercion/spec.md#requisitos-funcionales",
+  "tareasRelacionadas": ["T007-09", "T007-15", "T007-49"],
+  "requisitosRevisados": ["RF-701", "RF-702", "RF-703", "RF-704", "RF-707", "RNF-702"],
+  "alcance": [
+    "docs/recomendaciones-riesgo.md",
+    "docs/dimensionamiento-piloto.md",
+    "docs/medicion-recursos-riesgo.md",
+    "docs/tecnicas-inteligentes.md",
+    "docs/backend-desarrollo.md",
+    "docs/agent-trace/documentacion-riesgo-y-piloto.json"
+  ],
+  "decisiones": [
+    "No duplicar las recomendaciones ya presentes desde a52cfa6; documentar sus límites de integración sin cerrar las tareas de la spec.",
+    "Recomendar dimensionamiento desde el Bicep versionado, sin modificar ni desplegar recursos.",
+    "Registrar tiempos reales con datos sintéticos. No convertir tiempo de CPU en energía ni publicar un SCI sin datos."
+  ],
+  "comprobaciones": [
+    { "comando": "npm test con BD_PRUEBAS_URL local (puerto 55432)", "resultado": "82 suites y 340 tests del cliente pasan; el setup de integración del API termina con ECONNREFUSED." },
+    { "comando": "npm --prefix api run test:rapido", "resultado": "27 suites y 152 tests unitarios pasan." },
+    { "comando": "npm run typecheck; npm run lint; npm --prefix api run build", "resultado": "Pasan." },
+    { "comando": "npm --prefix api run verificar-migraciones -- origin/main", "resultado": "37 archivos válidos." },
+    { "comando": "node scripts/verificar-cobertura-rf.mjs", "resultado": "Informe textual: 6/13 requisitos de la spec 007 citados; no equivale a cobertura funcional." },
+    { "comando": "Microbenchmark del documento medicion-recursos-riesgo.md", "resultado": "5 lotes de 100.000 casos; medianas 199,78 ms de pared y 201,25 ms de CPU por lote." }
+  ],
+  "pendientes": [
+    "Repetir la integración con PostgreSQL y Azurite disponibles. No se verificó Azure.",
+    "Medir Wh: el contador local energy_uj no se pudo leer con los permisos actuales."
+  ]
+}

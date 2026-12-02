@@ -4,6 +4,8 @@ Rama `backend/001-003`. Node **22**, npm, Docker con Compose y Azure Functions C
 
 ## 1. Instalar ambos proyectos
 
+Para elegir el equipo local o dimensionar el piloto, véase la [guía de dimensionamiento](dimensionamiento-piloto.md).
+
 ```bash
 npm install
 npm --prefix api install
