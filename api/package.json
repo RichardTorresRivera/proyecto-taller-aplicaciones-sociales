@@ -31,6 +31,7 @@
     "@azure/functions": "^4.11.0",
     "@azure/identity": "4.14.1",
     "@azure/storage-blob": "12.34.0",
+    "@azure/storage-queue": "12.32.0",
     "jose": "^5.10.0",
     "pg": "^8.16.3",
     "proyecto-taller-aplicaciones-sociales": "file:..",

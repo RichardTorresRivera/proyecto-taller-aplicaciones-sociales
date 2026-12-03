@@ -5,7 +5,7 @@ import { crearEsquema, bootstrap } from "./soporte";
 
 let pool: Pool;
 jest.mock("../../src/compartido/bd/pool", () => ({ obtenerPool: () => pool, consultar: (sql: string, parametros: unknown[]) => pool.query(sql, parametros) }));
-jest.mock("@azure/functions", () => ({ ...jest.requireActual("@azure/functions"), app: { http: jest.fn(), timer: jest.fn() } }));
+jest.mock("@azure/functions", () => ({ ...jest.requireActual("@azure/functions"), app: { http: jest.fn(), timer: jest.fn(), storageQueue: jest.fn() } }));
 
 test("RF-108 RF-307: depurarMetadatos del index real elimina metadatos vencidos con permisos API y mantiene los vigentes", async () => {
   const bd = await crearEsquema(); pool = bd.api;

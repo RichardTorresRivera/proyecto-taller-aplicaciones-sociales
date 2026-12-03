@@ -9,3 +9,6 @@ export { depurarLapidasSincronizacion, encolarLapidasRetencion } from "./infraes
 export { registrarFuenteInscripciones } from "./infraestructura/fuente-inscripciones-pg";
 export { registrarFuenteJustificaciones, registrarAlCambiarAsistencia, registrarActividadSumaFalta } from "./dominio/puertos";
 export type { FuenteJustificacionesAprobadas, FuenteInscripciones, AlCambiarAsistencia } from "./dominio/puertos";
+export { publicarEventosAsistencia, type ColaEventos, type ResultadoPublicacion } from "./aplicacion/publicar-eventos";
+export { crearColaEventosAzure, crearClienteCola } from "./infraestructura/cola-eventos-azure";
+export { COLA_EVENTOS_ASISTENCIA, codificarMensajeEvento, crearMensajeEvento, leerMensajeEvento, type MensajeEventoAsistencia } from "./dominio/mensaje-evento";

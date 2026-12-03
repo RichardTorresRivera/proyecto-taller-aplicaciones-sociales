@@ -13,6 +13,8 @@ import { resolverCarneServidor } from "../infraestructura/repositorio-pg";
 import { reporteMisa } from "../aplicacion/reporte-misa";
 import { consultarResumenAsistencia } from "../aplicacion/consultar-faltas";
 import { generarSesionesDominicales, crearSesionActividad } from "../aplicacion/generar-sesiones";
+import { publicarEventosAsistencia, type ColaEventos } from "../aplicacion/publicar-eventos";
+import { crearColaEventosAzure } from "../infraestructura/cola-eventos-azure";
 const uuid = z.string().uuid();
 export function validarId(valor: unknown): string {
   const resultado = uuid.safeParse(valor);
@@ -72,6 +74,9 @@ export const manejadoresAsistencia = {
   }),
 };
 let registrada = false;
+export const CRON_PUBLICAR_EVENTOS = "0 */5 * * * *";
+// Se crea en la primera ejecución: el arranque no debe leer secretos ni configuración de Azure.
+let colaEventos: ColaEventos | undefined;
 export function registrarAsistencia(): void {
   if (registrada) return;
   registrada = true;
@@ -83,4 +88,8 @@ export function registrarAsistencia(): void {
   app.http("crearSesionActividad", { methods: ["POST"], authLevel: "function", route: "asistencia/actividades/sesiones", handler: manejadoresAsistencia.crearActividad });
   app.timer("generarSesionesDominicales", { schedule: "0 0 8 * * 1", handler: async () => { await generarSesionesDominicales(); } });
   app.timer("precalentarDomingo", { schedule: "0 */5 12-16 * * 0", handler: async () => { await consultar("SELECT 1"); } });
+  app.timer("publicarEventosAsistencia", { schedule: CRON_PUBLICAR_EVENTOS, handler: async (_temporizador, contexto) => {
+    const resultado = await publicarEventosAsistencia(colaEventos ??= crearColaEventosAzure());
+    if (resultado.publicados || resultado.saltados) contexto.log(`eventos de asistencia publicados: ${resultado.publicados}, saltados: ${resultado.saltados}, cursor ${resultado.desde}→${resultado.hasta}`);
+  } });
 }

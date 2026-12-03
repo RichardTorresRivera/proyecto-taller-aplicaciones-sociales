@@ -4,3 +4,4 @@ export * from "./evaluar-riesgo";
 export * from "./lista-riesgo";
 export * from "./pasos";
 export * from "./tipos";
+export * from "./transicion-alerta";
