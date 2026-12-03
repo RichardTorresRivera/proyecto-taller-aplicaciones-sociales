@@ -67,6 +67,11 @@ temporizador de vencimientos.
 - **RNF-1302.** Los registros (logs) del relevo y del consumidor solo podrán
   incluir secuencias y conteos. Nunca nombres, identificadores de niños ni
   cadenas de conexión.
+- **RNF-1303.** Cada ejecución del relevo y del consumidor deberá quedar en la
+  telemetría: las peticiones y las excepciones de Functions se excluyen del
+  muestreo de Application Insights. Sin esto no se puede comprobar en producción
+  que el relevo corre cada 5 minutos (la verificación del 2026-12-03 no encontró
+  ejecuciones registradas de los timers diarios).
 
 ## Dependencia nueva
 

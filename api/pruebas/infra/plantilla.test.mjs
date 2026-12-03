@@ -95,6 +95,12 @@ test('RNF-303: Flex Node22 acota cada grupo a cinco instancias HTTP10 memoria204
   assert.doesNotMatch(leerPolitica('api.xml'), /rate-limit-by-key/);
 });
 
+test('RNF-1303: toda ejecucion de una Function queda en la telemetria', () => {
+  const muestreo = JSON.parse(readFileSync(join(raiz, 'api/host.json'), 'utf8')).logging.applicationInsights.samplingSettings;
+  const excluidos = (muestreo.excludedTypes ?? '').split(';');
+  assert.ok(excluidos.includes('Request') && excluidos.includes('Exception'));
+});
+
 test('RNF-101 RNF-203: no-store, CORS fijo y diagnosticos sin cuerpos ni cabeceras', () => {
   const host = JSON.parse(readFileSync(join(raiz, 'api/host.json'), 'utf8'));
   assert.equal(host.logging.applicationInsights.httpAutoCollectionOptions.enableHttpTriggerExtendedInfoCollection, false);

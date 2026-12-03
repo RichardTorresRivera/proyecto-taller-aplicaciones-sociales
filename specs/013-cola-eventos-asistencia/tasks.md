@@ -25,6 +25,8 @@
   `host.json` (RNF-1301). Hecho cuando: `az bicep build` compila sin errores.
 - [x] **T013-08** — Verificación local con Azurite. Hecho cuando: el relevo
   publica en Azurite y el mensaje leído se decodifica igual que el evento.
+- [x] **T013-10** — Excluir `Request` y `Exception` del muestreo en `host.json`
+  (RNF-1303). Hecho cuando: la prueba de la plantilla lo comprueba.
 - [ ] **T013-09** — Despliegue a Azure **[Requiere confirmación del usuario]**.
   Hecho cuando: la Function App lista `publicarEventosAsistencia` y
   `procesarEventoAsistencia`, la cola existe y un evento real produce

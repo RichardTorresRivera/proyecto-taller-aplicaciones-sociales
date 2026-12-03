@@ -1,0 +1,26 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-03",
+  "agente": "Claude Code",
+  "modelo": "claude-opus-5-5",
+  "rama": "feat/013-cola-eventos-asistencia",
+  "tarea": "T013-10",
+  "solicitud": "Verificar producción antes de desplegar la spec 013. La telemetría no registraba ejecuciones de los timers diarios; se excluyen peticiones y excepciones del muestreo para poder comprobar que el relevo corre cada 5 minutos.",
+  "alcance": [
+    "specs/013-cola-eventos-asistencia/spec.md",
+    "specs/013-cola-eventos-asistencia/tasks.md",
+    "api/host.json",
+    "api/pruebas/infra/plantilla.test.mjs"
+  ],
+  "cambios": [
+    "RNF-1303 en la spec 013 y tarea T013-10.",
+    "host.json: samplingSettings.excludedTypes = Request;Exception.",
+    "Prueba RNF-1303 en la plantilla de infraestructura."
+  ],
+  "verificacion": {
+    "plantilla": "node --test api/pruebas/infra/plantilla.test.mjs: 13/13."
+  },
+  "limites": [
+    "Más telemetría de peticiones: con el tráfico actual del piloto el volumen es bajo; no se midió el costo de ingesta."
+  ]
+}
