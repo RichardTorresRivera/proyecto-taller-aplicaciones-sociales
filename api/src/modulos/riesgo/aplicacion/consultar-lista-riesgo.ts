@@ -25,7 +25,7 @@ export type EntradaListaRiesgo = {
   faltasOrigen: FaltaClasificada[];
 };
 
-const fechaLima = (ahora: Date): string =>
+export const fechaLima = (ahora: Date): string =>
   new Date(ahora.getTime() - 5 * 3600000).toISOString().slice(0, 10);
 
 function agruparFaltas(faltas: Falta[]): Map<string, Falta[]> {
@@ -34,6 +34,23 @@ function agruparFaltas(faltas: Falta[]): Map<string, Falta[]> {
     porNino.set(falta.catequizandoId, [...(porNino.get(falta.catequizandoId) ?? []), falta]);
   }
   return porNino;
+}
+
+/** Regla única de RF-701/RF-702 para la lista (RF-707) y el recálculo por la cola (RF-1304). */
+export function evaluarRiesgoNino(catequizandoId: string, faltas: Falta[], ahora: Date): EstadoRiesgo {
+  return evaluarRiesgo(
+    {
+      catequizandoId,
+      faltas: faltas.map((falta) => ({
+        catequizandoId: falta.catequizandoId,
+        fecha: falta.fecha,
+        origen: falta.origen,
+        sesionIds: falta.sesionIds,
+        justificada: falta.justificada,
+      })),
+    },
+    ahora,
+  );
 }
 
 export async function consultarListaRiesgo(
@@ -60,19 +77,7 @@ export async function consultarListaRiesgo(
   const porId = new Map(visibles.map((nino) => [nino.catequizandoId, nino]));
 
   const estados: EstadoRiesgo[] = visibles.map((nino) =>
-    evaluarRiesgo(
-      {
-        catequizandoId: nino.catequizandoId,
-        faltas: (faltas.get(nino.catequizandoId) ?? []).map((falta) => ({
-          catequizandoId: falta.catequizandoId,
-          fecha: falta.fecha,
-          origen: falta.origen,
-          sesionIds: falta.sesionIds,
-          justificada: falta.justificada,
-        })),
-      },
-      ahora,
-    ),
+    evaluarRiesgoNino(nino.catequizandoId, faltas.get(nino.catequizandoId) ?? [], ahora),
   );
 
   return ordenarListaRiesgo(estados).flatMap((estado) => {

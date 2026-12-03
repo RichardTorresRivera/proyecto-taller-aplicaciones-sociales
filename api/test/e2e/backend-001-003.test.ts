@@ -13,6 +13,7 @@ import { registrarParticipanteRetencion, participanteSeguridad } from "../../src
 import { participanteRetencionAsistencia, consultarResumenAsistencia } from "../../src/modulos/asistencia";
 import { participanteRetencionAvisos, proveedorAvisos } from "../../src/modulos/avisos";
 import { participanteRetencionJustificaciones } from "../../src/modulos/justificaciones";
+import { participanteRetencionRiesgo } from "../../src/modulos/riesgo";
 import { registrarProveedor } from "../../src/modulos/sincronizacion/aplicacion/registro-proveedores";
 import { consultarPerfil } from "../../src/modulos/catequizandos/aplicacion/perfil";
 import { cargarContexto } from "../../src/modulos/seguridad/aplicacion/contexto";
@@ -29,6 +30,7 @@ registrarParticipanteRetencion(participanteRetencion);
 registrarParticipanteRetencion(participanteSeguridad);
 registrarParticipanteRetencion(participanteRetencionAvisos);
 registrarParticipanteRetencion(participanteRetencionJustificaciones);
+registrarParticipanteRetencion(participanteRetencionRiesgo);
 registrarProveedor(proveedorAvisos);
 
 let admin: Sesion, coord: Sesion, cat: Sesion, suplente: Sesion, sup: Sesion, fam: Sesion;
@@ -208,7 +210,7 @@ test("RF-102 RF-107 RF-201 RF-205: la inscripción histórica de un ciclo cerrad
   expect((await llamar(asistencia.domingos, "asistencia/domingos", fam, undefined, { id: segunda.nino.id })).estado).toBe(403);
 });
 
-test("RF-106 RF-108 RF-203 RF-307: retiro HTTP ejecuta participantes reales, anonimiza íntegramente y entrega lápidas incluso tras anulación y ante pendientes tardíos", async () => {
+test("RF-106 RF-108 RF-203 RF-307 RF-1308: retiro HTTP ejecuta participantes reales, anonimiza íntegramente y entrega lápidas incluso tras anulación y ante pendientes tardíos", async () => {
   await guardarCondicion();
   const marcaOriginal = marca(primera.nino.id); await pushMarcas([marcaOriginal]);
   await exigir(sincronizacion.push, "sincronizacion/cambios", cat, await lista(cat, propio, [primera.nino.id], "ausente"));
@@ -220,7 +222,7 @@ test("RF-106 RF-108 RF-203 RF-307: retiro HTTP ejecuta participantes reales, ano
   await exigir(inscripciones.anular, "inscripciones/anular", coord, { cambioId: randomUUID(), motivo: "Error de inscripción" }, { id: primera.id });
   const retiro = await exigir<{ ejecucionId: string }>(manejadoresSeguridad.retirarConsentimiento, "consentimientos/retirar", fam, {}, { id: primera.consentimiento!.id });
   const ejecucion = (await administracion.query("SELECT completada_en,resumen FROM ejecucion_retencion WHERE id=$1", [retiro.ejecucionId])).rows[0];
-  expect(ejecucion.completada_en).not.toBeNull(); expect(Object.keys(ejecucion.resumen).sort()).toEqual(["asistencia", "avisos", "catequizandos", "justificaciones", "seguridad"]);
+  expect(ejecucion.completada_en).not.toBeNull(); expect(Object.keys(ejecucion.resumen).sort()).toEqual(["asistencia", "avisos", "catequizandos", "justificaciones", "riesgo", "seguridad"]);
   expect((await administracion.query("SELECT nombres,apellidos,fecha_nacimiento,clave_duplicado,estado FROM catequizando WHERE id=$1", [primera.nino.id])).rows[0]).toEqual({ nombres: "", apellidos: "", fecha_nacimiento: null, clave_duplicado: null, estado: "anonimizado" });
   for (const tabla of ["condicion_catequizando", "cambio_inscripcion", "referencia_duplicado"]) expect((await administracion.query(`SELECT 1 FROM ${tabla} WHERE catequizando_id=$1`, [primera.nino.id])).rowCount).toBe(0);
   expect((await administracion.query("SELECT 1 FROM documento_inscripcion WHERE inscripcion_id=$1", [primera.id])).rowCount).toBe(0);

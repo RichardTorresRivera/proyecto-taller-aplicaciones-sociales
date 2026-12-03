@@ -42,6 +42,15 @@ resource contenedores 'Microsoft.Storage/storageAccounts/blobServices/containers
   name: nombreContenedor
   properties: { publicAccess: 'None' }
 }]
+// Spec 013: eventos de asistencia hacia el recálculo de riesgo; la poison recibe los que fallan 5 veces.
+resource servicioColas 'Microsoft.Storage/storageAccounts/queueServices@2023-05-01' = {
+  parent: almacen
+  name: 'default'
+}
+resource colas 'Microsoft.Storage/storageAccounts/queueServices/queues@2023-05-01' = [for nombreCola in ['eventos-asistencia', 'eventos-asistencia-poison']: {
+  parent: servicioColas
+  name: nombreCola
+}]
 output nombre string = almacen.name
 output blobUri string = almacen.properties.primaryEndpoints.blob
 output paquetesUri string = '${almacen.properties.primaryEndpoints.blob}flexpackages'

@@ -12,7 +12,7 @@ import { alCambiarAsistencia, crearBorradorConEvidencias, fuenteJustificacionesA
 import { registrarProveedor } from "./modulos/sincronizacion/aplicacion/registro-proveedores";
 import { registrarCiclos } from "./modulos/ciclos";
 import { registrarActividades } from "./modulos/actividades";
-import { registrarRiesgo } from "./modulos/riesgo";
+import { registrarRiesgo, participanteRetencionRiesgo } from "./modulos/riesgo";
 import { registrarAsistente } from "./modulos/asistente";
 import { app } from "@azure/functions";
 import { depurarLapidasSincronizacion } from "./modulos/asistencia/infraestructura/lapidas-sincronizacion";
@@ -27,6 +27,7 @@ registrarParticipanteRetencion(participanteRetencion);
 registrarParticipanteRetencion(participanteSeguridad);
 registrarParticipanteRetencion(participanteRetencionAvisos);
 registrarParticipanteRetencion(participanteRetencionJustificaciones);
+registrarParticipanteRetencion(participanteRetencionRiesgo);
 configurarBorradorBlobs(crearBorradorConEvidencias(new AzureBorradorBlobs()));
 registrarAlCambiarAsistencia(alCambiarAsistencia);
 registrarFuenteJustificaciones(fuenteJustificacionesAprobadas);
