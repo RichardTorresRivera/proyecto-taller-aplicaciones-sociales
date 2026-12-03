@@ -13,6 +13,8 @@ Cada carpeta describe una funcionalidad: el QUÉ y el POR QUÉ en `spec.md`, el 
 | [007](007-riesgo-desercion/spec.md) | Riesgo de deserción | [plan](007-riesgo-desercion/plan.md) | [tareas](007-riesgo-desercion/tasks.md) | R14 |
 | [008](008-historial-ciclos/spec.md) | Historial de ciclos | [plan](008-historial-ciclos/plan.md) | [tareas](008-historial-ciclos/tasks.md) | R17 |
 | [009](009-graphql-grpc-mcp/spec.md) | GraphQL, gRPC y MCP (Tarea 3 del taller) | [plan](009-graphql-grpc-mcp/plan.md) | [tareas](009-graphql-grpc-mcp/tasks.md) | Tarea 3 del taller |
+| [011](011-escenarios-calidad/spec.md) | Escenarios de calidad y análisis estático (Tarea 4 del taller) | [plan](011-escenarios-calidad/plan.md) | [tareas](011-escenarios-calidad/tasks.md) | Tarea 4 del taller |
+| [012](012-despliegue-y-recorrido/spec.md) | Despliegue en Azure, monitoreo y conexión de pantallas | [plan](012-despliegue-y-recorrido/plan.md) | [tareas](012-despliegue-y-recorrido/tasks.md) | Encargo del equipo (2026-11-11) |
 | [013](013-cola-eventos-asistencia/spec.md) | Cola de eventos de asistencia y alertas de riesgo | [plan](013-cola-eventos-asistencia/plan.md) | [tareas](013-cola-eventos-asistencia/tasks.md) | R14, R22 |
 
 Los requerimientos transversales (R18 a R24 y R27) no tienen spec propia: aparecen como requisitos no funcionales en cada spec que los necesita.

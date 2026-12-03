@@ -1,0 +1,36 @@
+{
+  "version": "1.0",
+  "fecha": "2026-11-02",
+  "agente": "Claude Code",
+  "modelo": "claude-opus-5-5",
+  "rama": "tarea4/ia-arquitectura",
+  "base": "02a7380",
+  "spec": "specs/011-escenarios-calidad",
+  "tareas": ["T011-01", "T011-02"],
+  "solicitud": "Revisar ramas, hacer fetch y pull, y realizar el punto «Escenarios de calidad + análisis estático (typecheck, eslint, npm audit)» de la tarea 4 con la información existente del repositorio; después, cinco slides en .pptx con ese contenido, sin portada ni conclusión, fondo blanco y tarjetas.",
+  "alcance": [
+    "specs/011-escenarios-calidad/",
+    "docs/tarea4/escenarios-calidad.md",
+    "docs/tarea4/analisis-estatico.md",
+    "docs/tarea4/escenarios-calidad-analisis-estatico.pptx",
+    "docs/tarea4/pruebas/escenarios-calidad.test.mjs",
+    "docs/agent-trace/tarea4-escenarios-calidad.json"
+  ],
+  "cambios": [
+    "Spec 011 creada por petición explícita del usuario; acota la entrega a documentación sin cambios de código ni dependencias.",
+    "Nueve escenarios de calidad de seis partes, derivados de RNF existentes, con árbol de utilidad, evidencia enlazada y estado verificado/parcial/pendiente.",
+    "Informe de análisis estático con resultados reales de tsc, ESLint y npm audit (total y --omit=dev) en raíz, api y tarea3, origen rastreado con npm ls y mitigación priorizada.",
+    "Deck de cinco diapositivas .pptx generado con pptxgenjs instalado fuera del repositorio, con el estilo de «Tarea 4.pptx» del equipo (fondo F4EFE9, acento C66945, Playfair Display y Open Sauce incrustadas desde esa presentación).",
+    "Prueba documental con RF-1101, RF-1102, RF-1103 y RNF-1101."
+  ],
+  "verificacion": {
+    "rama": "git fetch --all --prune por SSH; git pull --ff-only: al día con origin/tarea4/ia-arquitectura.",
+    "documentacion": "node --test docs/tarea4/pruebas/escenarios-calidad.test.mjs docs/tarea4/pruebas/bitacora-ia.test.mjs.",
+    "typecheck": "PASÓ: npm run typecheck; código de salida 0.",
+    "lint": "PASÓ: npm run lint; código de salida 0. npm --prefix api run lint falla con 10 errores de configuración (H-01), preexistentes.",
+    "npmTest": "NO PASÓ: cliente 55/55 tests, 29/29 suites; la API se detuvo en globalSetup por falta de BD_PRUEBAS_URL (Docker sin daemon activo). npm --prefix api run test:rapido: 119/119 tests, 19/19 suites. No se afirma ejecución de integración ni cierre integral.",
+    "pptx": "validate.py del skill pptx: todas las validaciones pasaron; revisión visual de las cinco diapositivas renderizadas con LibreOffice.",
+    "cierre": "PENDIENTE: npm test completo con PostgreSQL/Azurite. T011-01 y T011-02 permanecen sin marcar."
+  },
+  "tareasMarcadasCompletas": false
+}

@@ -1,273 +1,253 @@
-# Version 1.2.0 - acuerdos backend 001-003; arquitectura objetivo, no evidencia de implementacion
-workspace "SIGECAT" "Diagrama de Contexto, Contenedores y Componentes" {
+# Version 1.4.0 - arquitectura objetivo segun los planes de las specs 001-008 y el diseno del asistente
+# (openspec/changes/asistente-catequesis). Describe como quedara el sistema, no el avance de la implementacion.
+# Cambios frente a 1.2.0: web en Static Web Apps, APIM, Key Vault y Blob como contenedores propios; subida directa
+# de evidencias con SAS (D-402); un componente por modulo de cada plan (002 separa inscripciones y catequizandos,
+# D-711 de 007, 005 actividades, 006 sacramental, 008 ciclos); proveedor de IA y Azure Monitor externos; paleta C4;
+# base local como componente embebido de la app movil, no como contenedor.
+# Detalle de Flex y limites: docs/adr/20261011-configuracion-servidores-azure-flex.md.
+workspace "SIGECAT" "Modelo C4: contexto, contenedores y componentes (arquitectura objetivo)" {
 
     model {
-        # Personas / Actores
-        catequista = person "Catequista" "Registra asistencia rápida (misa y catequesis), evalúa oraciones y doctrina, y consulta fichas de niños." "Usuario"
-        coordinador = person "Coordinador (a)" "Administra ciclos, grupos, inscripciones, auditoría de asistencia y monitorea alertas de deserción." "Usuario"
-        parroco = person "Párroco (Auditor)" "Supervisa la aptitud sacramental, retención y revisa la evidencia verificable de asistencia." "Usuario"
-        padreTutor = person "Padres" "Envía justificaciones de faltas con fotos y consulta el avance sacramental del catequizando." "Usuario"
-        admin = person "Administrador del Sistema" "Gestiona usuarios, roles y permisos de acceso al sistema." "Usuario"
+        # Personas (plan 001: ADM, COORD con delegacion, CAT, FAM, SUP)
+        catequista = person "Catequista" "Pasa lista y escanea carnés sin conexión, evalúa oraciones y doctrina, y sigue a su grupo. Si es menor de edad, aparece con identidad operativa."
+        coordinacion = person "Coordinación" "Inscribe, organiza grupos y sesiones, revisa justificaciones, decide la aptitud y atiende el riesgo. Puede delegar en un catequista."
+        supervision = person "Supervisión (párroco)" "Consulta en solo lectura la asistencia, las evidencias y la aptitud sacramental."
+        familia = person "Familia" "Entra por la web con su enlace: justifica faltas con foto y consulta el avance de su hijo o hija."
+        administracion = person "Administración" "Gestiona cuentas y roles, abre y cierra ciclos y revisa la auditoría; solo en línea."
+        equipoTecnico = person "Equipo técnico" "No es un rol del sistema: despliega, atiende las alertas y crea la administración inicial."
 
-        # Sistema Principal
-        sistemaCatequesis = softwareSystem "SIGECAT: Sistema Integrado de Gestión y Seguimiento Catequético Parroquial" "Plataforma central para gestionar inscripciones, control de asistencia y avance sacramental" "SistemaPrincipal" {
-            
-            ## Contenedores
-            appMovil = container "Aplicación móvil SIGECAT" "Interfaz móvil para toma rápida de asistencia dominical, consulta de documentación, seguimiento de progreso y envío de justificaciones." "React Native & Expo" "ContenedorFrontend" {
-                cmpUI = component "Interfaz y Navegación" "Pantallas táctiles, formularios rápidos y enrutamiento por pestañas según el rol." "React Navigation & UI Components" "ComponenteUI"
-                cmpSesion = component "Gestión de Sesión" "Activa enlace, verifica PIN exclusivamente local y protege credencial en SecureStore; renueva antes del push." "Expo SecureStore" "ComponenteCore"
-                cmpNet = component "Monitor de Conectividad" "Detecta el estado de conexión de red y notifica eventos online/offline." "NetInfo API" "ComponenteCore"
-                cmpAsistencia = component "Registro de Asistencia" "Lógica de escaneo/marcado rápido de asistencia dominical (misa y catequesis)." "Controlador TypeScript" "ComponenteNegocio"
-                cmpCatequizandos = component "Gestión de Catequizandos" "Nómina operativa local; inscripción, condiciones y estados documentales exclusivamente ONLINE, sin copias ni persistencia local." "Controlador TypeScript" "ComponenteNegocio"
-                cmpSeguimiento = component "Seguimiento Formativo" "Registro del avance en memorización de oraciones, doctrina y jornadas." "Controlador TypeScript" "ComponenteNegocio"
-                cmpJustificaciones = component "Gestión de Justificaciones" "Recepción de justificaciones familiares solo en línea y compresión en el cliente de evidencias fotográficas a menos de 300 KB (ADR 017)." "Controlador TypeScript & ImagePicker" "ComponenteNegocio"
-                cmpSync = component "Gestión de Sincronización" "Orquesta la resolución de conflictos y envío diferido en lotes hacia el backend." "WatermelonDB Sync Engine" "ComponenteSync"
-                cmpRepoLocal = component "Repositorio Local" "Abstracción ORM para consultas y transacciones reactivas en almacenamiento local." "WatermelonDB Database" "ComponenteDatos"
-                cmpClienteAPI = component "Cliente API" "Cliente HTTP local para comunicarse con las funciones del backend cuando hay red." "Axios / Fetch Client" "ComponenteCore"
+        sigecat = softwareSystem "SIGECAT" "Gestión de la catequesis parroquial: asistencia sin conexión, justificaciones, avance formativo, aptitud sacramental, alerta de deserción e historial de ciclos." {
 
-                # Relaciones internas del contenedor móvil
-                cmpUI -> cmpSesion "Verifica credenciales y permisos"
-                cmpUI -> cmpAsistencia "Invoca registro rápido"
-                cmpUI -> cmpCatequizandos "Consulta y actualiza fichas"
-                cmpUI -> cmpSeguimiento "Registra oraciones y doctrina"
-                cmpUI -> cmpJustificaciones "Carga evidencias y justificantes"
-
-                cmpAsistencia -> cmpRepoLocal "Escribe asistencias en offline"
-                cmpCatequizandos -> cmpRepoLocal "Lee nómina mínima y grupos sincronizados; nunca condiciones/documentos/apoderados"
-                cmpCatequizandos -> cmpClienteAPI "Administra perfiles, inscripción y estados solo ONLINE; borrador en memoria"
-                cmpSeguimiento -> cmpRepoLocal "Actualiza progreso de oraciones"
-                cmpJustificaciones -> cmpClienteAPI "Envía evidencia solo con conexión; nunca persiste evidencia local"
-
-                cmpSync -> cmpNet "Escucha cambios de conectividad"
-                cmpSync -> cmpRepoLocal "Lee cambios pendientes y aplica deltas remotos"
-                cmpSync -> cmpClienteAPI "Envía lotes de sincronización"
-                cmpSesion -> cmpClienteAPI "Canjea enlace y renueva token; nunca envía PIN ni contraseña"
+            appMovil = container "Aplicación móvil" "Opera sin conexión sobre su base local embebida: pasa lista, escanea carnés y evalúa; sincroniza por lotes. Se activa con enlace y PIN local." "React Native, Expo SDK 57 (APK Android)" "Movil" {
+                pantallas = component "Pantallas por rol" "Paneles de cada rol; solo presentan y delegan." "Expo Router"
+                sesion = component "Sesión y acceso" "Activa el enlace, verifica el PIN en el teléfono y renueva el JWT, que solo vive en memoria." "expo-secure-store"
+                escaner = component "Escáner de carnés" "Lee el QR SGC1 en ráfaga, con linterna; ignora el mismo código durante 2 s." "expo-camera"
+                modulosSinConexion = component "Módulos sin conexión" "Asistencia, avance formativo, aptitud sacramental, riesgo y avisos; validan el carné contra la nómina local y escriben en la base local." "TypeScript puro"
+                modulosEnLinea = component "Módulos en línea" "Inscripción y perfil, justificaciones, ciclos e historial, y asistente; sin copia local." "TypeScript puro"
+                captura = component "Captura de evidencias" "Comprime la foto a menos de 300 KB, la sube con SAS y borra los temporales." "expo-image-picker, expo-image-manipulator"
+                motorSync = component "Motor de sincronización" "Envía lotes (push) y aplica los cambios (pull) del alcance de la cuenta." "WatermelonDB synchronize"
+                disparadores = component "Disparadores" "Lanzan la sincronización al volver la red, al pasar a primer plano o al confirmar la lista." "NetInfo, AppState"
+                # SQLite corre en el proceso de la app y se instala con el APK: no es una unidad desplegable aparte,
+                # asi que en C4 va dentro del limite de la app como componente y no como contenedor.
+                baseLocal = component "Base de datos local" "Embebida en la app. Nómina, sesiones, marcas, evaluaciones, avisos y estados con ids del teléfono; nunca salud, documentos, apoderados ni evidencias." "WatermelonDB sobre SQLite" "BaseDatos"
+                clienteApi = component "Cliente API" "Añade el JWT y la clave de suscripción; renueva el token ante un 401." "fetch"
             }
-            
-            apiBackend = container "Backend / API Serverless" "Azure Flex detrás de APIM; pool3/proceso, worker1, max5/grupo, HTTP10, 2048MB, always-ready0; timers UTC." "Azure Functions v4 (Node.js 22) / APIM" "ContenedorBackend" {
-                cmpController = component "API Controller / HTTP Triggers" "Endpoints HTTP (app.http en v4), valida esquemas de entrada y serializa respuestas JSON." "Azure Functions HTTP Trigger" "C3BackCore"
-                cmpSeguridad = component "Seguridad y Autenticación Interna" "Canjea enlaces por JWT, almacena hashes de tokens (no PIN/contraseñas), revalida roles/alcance, audita y coordina retención por participantes." "Node.js Crypto / jose / PostgreSQL" "C3BackSeguridad"
-                cmpSyncSvc = component "Servicio de Sincronización" "Procesa inserciones por lotes, resuelve colisiones y emite deltas para WatermelonDB." "Sync Protocol Handler" "C3BackNegocio"
-                cmpInscripciones = component "Gestión de Inscripciones y Documentos" "Inscripción y consentimiento atómicos ONLINE; solo estados documentales RF-204, sin imágenes, copias, DNI ni carga a Blob." "Business Service" "C3BackNegocio"
-                cmpCatequizandosBack = component "Gestión de Catequizandos" "Administra perfiles consolidados, salud, neurodivergencia y asignación de grupos." "Business Service" "C3BackNegocio"
-                cmpAsistenciaSvc = component "Gestión de Asistencia" "Audita presencia en misa y catequesis, y alimenta el detector de deserción." "Business Service" "C3BackNegocio"
-                cmpJustificacionesSvc = component "Gestión de Justificaciones" "Objetivo spec 004: justificaciones/evidencias ONLINE; integración por puertos, módulo externo no declarado completo." "Business Service" "C3BackNegocio"
-                cmpSeguimientoSvc = component "Seguimiento Formativo" "Objetivo spec 005: oraciones/doctrina; puertos de integración, módulo externo no declarado completo." "Business Service" "C3BackNegocio"
-                cmpActividades = component "Gestión de Actividades Obligatorias" "Registra asistencia y firmas de jornadas, viacrucis, retiros y Semana Santa." "Business Service" "C3BackNegocio"
-                cmpSacramental = component "Evaluación Sacramental" "Consolida las 3 dimensiones (misa, doctrina, oraciones) para determinar la aptitud." "Analytics & Rules Engine" "C3BackNegocio"
 
-                # Relaciones internas del Backend
-                cmpController -> cmpSeguridad "Valida credenciales, genera tokens e intercepta peticiones"
-                cmpController -> cmpSyncSvc "Delega payloads de sincronización diferida"
-                cmpController -> cmpInscripciones "Delega inscripción ONLINE y estados documentales; sin upload"
-                cmpController -> cmpCatequizandosBack "Delega consultas y actualizaciones de fichas"
-                cmpController -> cmpAsistenciaSvc "Delega registro y consulta de asistencia"
-                cmpController -> cmpJustificacionesSvc "Delega procesamiento de justificaciones"
-                cmpController -> cmpSeguimientoSvc "Delega avance de oraciones y doctrina"
-                cmpController -> cmpActividades "Delega registro de participación en eventos"
-                cmpController -> cmpSacramental "Consulta dictamen de aptitud y reportes de deserción"
+            appWeb = container "Aplicación web" "La misma app en el navegador, solo en línea y sin datos locales: familias, usuarios de iPhone e impresión de carnés." "Expo para web, Azure Static Web Apps" "Web"
 
-                cmpSyncSvc -> cmpAsistenciaSvc "Aplica registros de asistencia tomados offline"
-                cmpAsistenciaSvc -> cmpCatequizandosBack "Consulta FuenteInscripciones histórica y carné SGC1; aporta resumenAsistencia"
-                cmpSeguridad -> cmpCatequizandosBack "Retención: borra condiciones/estados/historial; anonimiza perfil y apoderado sin otros hijos"
-                cmpSeguridad -> cmpAsistenciaSvc "Retención con rol y contexto SET LOCAL; conserva asistencia anonimizada"
-                cmpSyncSvc -> cmpSeguimientoSvc "Aplica evaluaciones de oraciones offline"
-                cmpSacramental -> cmpAsistenciaSvc "Evalúa porcentaje de asistencia a misa"
-                cmpSacramental -> cmpSeguimientoSvc "Evalúa oraciones aprobadas y doctrina"
-                cmpSacramental -> cmpActividades "Verifica cumplimiento de jornadas y retiros"
+            puertaApi = container "Puerta de enlace API" "Publica /v1 con los productos app-movil y web-familias; valida suscripción y JWT, aplica CORS y límite global." "Azure API Management (Consumption)"
+
+            api = container "API serverless" "Un módulo por spec; autoriza y audita cada petición, sincroniza y ejecuta tareas programadas en UTC." "Azure Functions v4, Node.js 22 (Flex Consumption)" {
+                funcionesHttp = component "Funciones HTTP" "Cada petición pasa por conAcceso: valida el JWT, carga el contexto, autoriza y audita." "HTTP triggers"
+                tareas = component "Tareas programadas" "Sesiones dominicales, retención diaria, borrados pendientes, evidencias huérfanas y recálculo de riesgo." "Timer triggers (UTC)"
+                seguridad = component "Seguridad y acceso" "Enlaces, JWT, cuentas, delegación, consentimiento, auditoría, límites por cuenta y motor de retención." "jose, node:crypto"
+                avisos = component "Avisos" "Avisos de coordinación a los grupos, distribuidos por el pull." "Módulo TypeScript"
+                sincronizacion = component "Sincronización" "Pull y push por lotes idempotentes; reparte cada tabla al módulo dueño." "Protocolo WatermelonDB"
+                inscripciones = component "Inscripciones" "Alta, duplicados, anulación y estados documentales; consentimiento en la misma transacción." "Módulo TypeScript"
+                catequizandos = component "Catequizandos" "Perfil, apoderados, condiciones auditadas, grupos y carné; entrega la nómina." "Módulo TypeScript"
+                asistencia = component "Asistencia" "Marcas inmutables, carnés SGC1, consolidación, avisos de asistencia y reporte de misa." "Módulo TypeScript"
+                justificaciones = component "Justificaciones" "Reservas con SAS, lotes, bandeja de revisión, plazos y efecto sobre las faltas." "Módulo TypeScript"
+                avance = component "Avance formativo y actividades" "Oraciones, doctrina y catálogo de actividades con cumplimiento derivado de la asistencia." "Módulo TypeScript"
+                sacramental = component "Aptitud sacramental" "Consolida misa, oraciones y doctrina; propuesta, decisión y lista de aptos." "Módulo TypeScript"
+                riesgo = component "Detección de Riesgo de Deserción" "Paso de seguimiento y alertas explicables; recálculo por bandeja, sin endpoints propios (D-711)." "Módulo TypeScript"
+                ciclos = component "Ciclos e historial" "Abre y cierra ciclos, constancias, reinscripción y retención; guardia de ciclo abierto." "Módulo TypeScript"
+                asistente = component "Asistente" "Guardia de temas sensibles, recuperación BM25 sobre corpus público y validación de citas." "Módulo TypeScript"
+                accesoDatos = component "Acceso a datos" "Lo usan todos los módulos: pool de 3 conexiones por proceso, transacciones compartidas y logs con redacción." "pg"
             }
-            
-            sqliteLocal = container "Base de Datos Local" "Almacenamiento embebido en el dispositivo para soporte offline-first y sincronización diferida." "SQLite & WatermelonDB" "ContenedorBD"
-            
-            dbRelacional = container "Base de Datos SIGECAT" "Tablas singulares snake_case; credenciales, perfiles, marcas inmutables, consolidado y contador atómico de límites por cuenta" "PostgreSQL Flexible 16" "ContenedorBD"
-    
-            ## Relaciones internas de contenedores
-            appMovil -> sqliteLocal "Lee y escribe datos localmente sin conexión" "WatermelonDB SDK"
-            appMovil -> apiBackend "Consulta y sincroniza información" "HTTPS/JSON"
-            apiBackend -> dbRelacional "Consulta y actualiza información institucional" "SQL / TCP"
 
-            ## Componentes <-> Contenedores
-            cmpRepoLocal -> sqliteLocal "Lee y escribe registros locales" "SQLite Driver"
-            cmpClienteAPI -> cmpController "Envía peticiones HTTP e intercambia deltas" "HTTPS/JSON"
+            bd = container "Base de datos central" "Fuente de verdad: perfiles, marcas inmutables, evaluaciones, justificaciones, auditoría y límites por cuenta." "Azure Database for PostgreSQL 16 (Flexible)" "BaseDatos"
+
+            evidencias = container "Almacén de evidencias" "Contenedor privado solo para fotos de justificaciones." "Azure Blob Storage" "BaseDatos"
+
+            boveda = container "Bóveda de secretos" "Clave de firma JWT, contraseña de la base y clave de host." "Azure Key Vault"
         }
 
-        # Sistema Externo (Solo Almacenamiento de Archivos)
-        servicioStorage = softwareSystem "Azure Blob Storage" "Contenedor privado para evidencias autorizadas de justificaciones (004) y bandeja de borrado de retención; prohibidas copias de inscripción RF-204." "SistemaExterno"
+        proveedorIA = softwareSystem "Proveedor de IA generativa" "Gemini o Groq en capa gratuita, u Ollama local; si falla, el asistente responde en modo extractivo." "Externo"
+        azureMonitor = softwareSystem "Azure Monitor" "Application Insights, prueba de disponibilidad y alerta de caída por correo." "Externo"
 
-        # Relaciones
+        # C1. Se declaran primero para que Structurizr no infiera otras descripciones.
+        catequista -> sigecat "Pasa lista, evalúa y sigue a su grupo"
+        coordinacion -> sigecat "Gestiona el ciclo, revisa y decide"
+        supervision -> sigecat "Consulta en solo lectura"
+        familia -> sigecat "Justifica faltas y consulta el avance"
+        administracion -> sigecat "Gestiona cuentas, roles y ciclos"
+        sigecat -> proveedorIA "Pide redactar respuestas del asistente" "HTTPS"
+        sigecat -> azureMonitor "Envía telemetría"
+        azureMonitor -> sigecat "Prueba la disponibilidad"
+        azureMonitor -> equipoTecnico "Avisa la caída de la API" "Correo"
 
-        ## Usuarios <-> Sistema
-        catequista -> sistemaCatequesis "Registra asistencia"
-        coordinador -> sistemaCatequesis "Administra sistema y hace seguimiento"
-        parroco -> sistemaCatequesis "Consulta seguimiento y evidencias"
-        padreTutor -> sistemaCatequesis "Consulta estados documentales y envía justificaciones autorizadas"
-        admin -> sistemaCatequesis "Gestiona usuarios, roles y permisos"
+        # C2
+        catequista -> appMovil "Pasa lista, escanea y evalúa"
+        coordinacion -> appMovil "Gestiona el ciclo, revisa y decide"
+        supervision -> appMovil "Consulta en solo lectura"
+        administracion -> appMovil "Gestiona cuentas, roles y ciclos"
+        familia -> appWeb "Justifica faltas y consulta el avance"
+        appMovil -> puertaApi "Sincroniza por lotes y consulta en línea" "HTTPS/JSON"
+        appWeb -> puertaApi "Consulta y envía en línea" "HTTPS/JSON"
+        appMovil -> evidencias "Sube la foto comprimida" "HTTPS, SAS de creación"
+        appWeb -> evidencias "Sube la foto comprimida" "HTTPS, SAS de creación"
+        puertaApi -> api "Reenvía peticiones autorizadas" "HTTPS"
+        api -> bd "Lee y escribe" "SQL/TLS"
+        api -> evidencias "Emite SAS, lee y borra" "Identidad administrada"
+        api -> boveda "Lee secretos" "Identidad administrada"
+        api -> proveedorIA "Redacta con fragmentos citados" "HTTPS"
+        api -> azureMonitor "Envía trazas y métricas" "Application Insights"
+        azureMonitor -> puertaApi "Prueba /estado" "HTTPS"
 
-        ## Sistema <-> Servicios Externos
-        sistemaCatequesis -> servicioStorage "Evidencias 004 autorizadas y borrado de retención; no copias de inscripción" "HTTPS"
-        
-        ## Usuarios <-> Contenedores
-        catequista -> appMovil "Registra asistencia y evalúa aprendizaje de oraciones"
-        coordinador -> appMovil "Monitorea grupos y alertas de deserción temprana"
-        parroco -> appMovil "Supervisa reportes y auditoría de asistencias"
-        padreTutor -> appMovil "Registra justificaciones y evidencias"
-        admin -> appMovil "Gestiona usuarios y permisos"
-        
-        ## Contenedores <-> Servicios Externos   
-        apiBackend -> servicioStorage "Gestiona evidencias autorizadas y borrado; no documentos de inscripción" "HTTPS"
+        # C3 aplicación móvil
+        catequista -> pantallas "Usa"
+        coordinacion -> pantallas "Usa"
+        supervision -> pantallas "Usa"
+        administracion -> pantallas "Usa"
+        pantallas -> sesion "Desbloquea con PIN"
+        # Plan 003: la pantalla de escaneo recibe el codigo de la camara y llama a procesarEscaneo (D-315).
+        pantallas -> escaner "Lee carnés con la cámara"
+        pantallas -> modulosSinConexion "Registra y consulta"
+        pantallas -> modulosEnLinea "Consulta y envía"
+        modulosSinConexion -> baseLocal "Lee y escribe"
+        modulosEnLinea -> captura "Adjunta evidencias"
+        modulosEnLinea -> clienteApi "Llama en línea"
+        captura -> evidencias "Sube la foto" "HTTPS, SAS de creación"
+        disparadores -> motorSync "Dispara la sincronización"
+        motorSync -> baseLocal "Lee pendientes y aplica cambios"
+        motorSync -> sesion "Renueva el token antes del push"
+        motorSync -> clienteApi "Envía lotes y pide cambios"
+        sesion -> clienteApi "Canjea el enlace; nunca envía el PIN"
+        clienteApi -> puertaApi "Envía peticiones" "HTTPS/JSON"
 
-        ## Componentes <-> Servicios Externos
-        cmpSeguridad -> servicioStorage "Borra blobs tras commit con bandeja idempotente y reintentos" "HTTPS / Blob API"
-        cmpJustificacionesSvc -> servicioStorage "Guarda fotos de evidencias de justificación" "HTTPS / Blob API"
-
-        ## Usuarios <-> Componentes
-        catequista -> cmpUI "Interactúa para registrar asistencia y progreso"
-        coordinador -> cmpUI "Consulta dashboards y gestiona grupos"
-        parroco -> cmpUI "Audita asistencias y evidencias"
-        padreTutor -> cmpUI "Ingresa justificaciones y fotos"
-        admin -> cmpUI "Gestiona usuarios y permisos"
-
-        ## Componentes Backend <-> Base de Datos Central
-        cmpSeguridad -> dbRelacional "Consulta y valida credenciales / roles (RBAC)" "SQL"
-        cmpSyncSvc -> dbRelacional "Aplica mutaciones en lote" "SQL"
-        cmpInscripciones -> dbRelacional "Inserta y consulta inscripciones" "SQL"
-        cmpCatequizandosBack -> dbRelacional "Consulta y actualiza fichas de salud/perfil" "SQL"
-        cmpAsistenciaSvc -> dbRelacional "Persiste marcas/consolidado/eventos; ausencias y faltas calculadas" "SQL"
-        cmpJustificacionesSvc -> dbRelacional "Persiste justificaciones vinculadas al niño" "SQL"
-        cmpSeguimientoSvc -> dbRelacional "Actualiza estado de oraciones y doctrina" "SQL"
-        cmpActividades -> dbRelacional "Registra firmas de eventos obligatorios" "SQL"
-        cmpSacramental -> dbRelacional "Calcula métricas y guarda aptitud sacramental" "SQL"
+        # C3 API
+        puertaApi -> funcionesHttp "Reenvía peticiones autorizadas" "HTTPS"
+        funcionesHttp -> seguridad "Autoriza y audita cada petición"
+        funcionesHttp -> sincronizacion "Delega pull y push"
+        funcionesHttp -> asistencia "Carnés, avisos y reporte de misa"
+        funcionesHttp -> justificaciones "Reservas, lotes y bandeja"
+        funcionesHttp -> avance "Catálogos y pendientes"
+        funcionesHttp -> inscripciones "Alta y estados documentales"
+        funcionesHttp -> catequizandos "Perfil, grupos y carné"
+        funcionesHttp -> sacramental "Tablero y lista de aptos"
+        funcionesHttp -> ciclos "Ciclos, constancias y reinscripción"
+        funcionesHttp -> asistente "Preguntas"
+        funcionesHttp -> avisos "Publica y retira avisos"
+        sincronizacion -> catequizandos "Pide la nómina"
+        sincronizacion -> asistencia "Aplica marcas y listas"
+        sincronizacion -> justificaciones "Entrega estados"
+        sincronizacion -> avance "Aplica evaluaciones"
+        sincronizacion -> sacramental "Aplica decisiones"
+        sincronizacion -> riesgo "Entrega alertas y registra contactos"
+        sincronizacion -> avisos "Entrega avisos"
+        tareas -> asistencia "Genera sesiones dominicales"
+        tareas -> justificaciones "Limpia evidencias huérfanas"
+        tareas -> riesgo "Recalcula y concilia" "" "EtiquetaCercaDelOrigen"
+        tareas -> seguridad "Retención y borrados pendientes"
+        asistencia -> catequizandos "Resuelve carnés e inscripciones"
+        asistencia -> justificaciones "Consulta faltas justificadas"
+        avance -> asistencia "Crea sesiones de actividad"
+        riesgo -> asistencia "Consulta faltas del ciclo"
+        riesgo -> justificaciones "Descarta faltas justificadas"
+        riesgo -> catequizandos "Marca inactivos"
+        sacramental -> asistencia "Porcentaje de misa"
+        sacramental -> avance "Oraciones y doctrina"
+        inscripciones -> seguridad "Registra el consentimiento"
+        catequizandos -> seguridad "Emite y revoca enlaces"
+        ciclos -> sacramental "Cuenta aptos al cerrar"
+        ciclos -> seguridad "Suspende enlaces al cierre"
+        asistente -> proveedorIA "Redacta con fragmentos citados" "HTTPS"
+        justificaciones -> evidencias "Emite SAS, lee y borra" "Identidad administrada"
+        seguridad -> accesoDatos "Usa"
+        avisos -> accesoDatos "Usa"
+        sincronizacion -> accesoDatos "Usa"
+        inscripciones -> accesoDatos "Usa"
+        catequizandos -> accesoDatos "Usa"
+        asistencia -> accesoDatos "Usa"
+        justificaciones -> accesoDatos "Usa"
+        avance -> accesoDatos "Usa"
+        sacramental -> accesoDatos "Usa"
+        riesgo -> accesoDatos "Usa"
+        ciclos -> accesoDatos "Usa"
+        accesoDatos -> bd "Lee y escribe" "SQL/TLS"
     }
 
     views {
-        systemContext sistemaCatequesis "DiagramaContextoC1" "Diagrama de Contexto (C1) del Sistema de Gestión de Catequesis" {
+        systemContext sigecat "DiagramaContextoC1" "Contexto (C1) de SIGECAT" {
             include *
-            autoLayout lr
-        }
-        
-        container sistemaCatequesis "DiagramaContenedoresC2" "Diagrama de Contenedores (C2) del Sistema de Gestión de Catequesis" {
-            include *
-            autoLayout lr
+            include equipoTecnico
+            autoLayout tb 150 100
         }
 
-        component appMovil "DiagramaComponentesC3_Movil" "Diagrama de Componentes (C3) de la Aplicación Móvil SIGECAT" {
+        container sigecat "DiagramaContenedoresC2" "Contenedores (C2) de SIGECAT" {
             include *
-            autoLayout lr
+            autoLayout tb 220 80
         }
 
-        component apiBackend "DiagramaComponentesC3_Backend" "Diagrama de Componentes (C3) del Backend en Azure Functions v4" {
+        # Las personas ya aparecen en el C2; aqui solo desordenan el layout.
+        component appMovil "DiagramaComponentesC3_Movil" "Componentes (C3) de la aplicación móvil" {
             include *
-            autoLayout lr
+            exclude "element.type==Person"
+            autoLayout lr 150 80
         }
 
+        # La API tiene demasiados componentes para un solo diagrama legible: se divide por área funcional.
+        # Todos los modulos usan accesoDatos; esas flechas se omiten en las vistas y lo dice su descripcion.
+        # funcionesHttp -> catequizandos se muestra en la vista de gestion.
+        component api "DiagramaComponentesC3_ApiOperacion" "Componentes (C3) de la API: operación dominical (003, 004, 005, 007)" {
+            include puertaApi funcionesHttp tareas sincronizacion catequizandos asistencia justificaciones avance riesgo accesoDatos bd evidencias
+            exclude "* -> accesoDatos"
+            exclude "funcionesHttp -> catequizandos"
+            autoLayout lr 200 120
+        }
+
+        component api "DiagramaComponentesC3_ApiGestion" "Componentes (C3) de la API: acceso, inscripción, aptitud, ciclos y asistente (001, 002, 006, 008)" {
+            include puertaApi funcionesHttp tareas seguridad avisos inscripciones catequizandos sacramental ciclos asistente accesoDatos bd proveedorIA
+            exclude "* -> accesoDatos"
+            autoLayout tb 150 80
+        }
+
+        terminology {
+            person "Persona"
+            softwareSystem "Sistema de software"
+            container "Contenedor"
+            component "Componente"
+            relationship "Relación"
+        }
+
+        # Paleta C4 estandar (c4model.com)
         styles {
-            # Elemento base con fondo blanco obligatorio
-            element "Element" {
-                background "#ffffff"
-                strokeWidth 7
-            }
-
-            # Usuarios: Borde Azul
-            element "Usuario" {
+            element "Person" {
                 shape Person
-                stroke "#0d6efd"
-                color "#0d6efd"
+                background "#08427b"
+                color "#ffffff"
             }
-
-            # Sistema Principal: Borde Verde
-            element "SistemaPrincipal" {
-                shape RoundedBox
-                stroke "#198754"
-                color "#198754"
+            element "Software System" {
+                background "#1168bd"
+                color "#ffffff"
             }
-
-            # Sistemas Externos: Borde Púrpura / Morado
-            element "SistemaExterno" {
-                shape RoundedBox
-                stroke "#6f42c1"
-                color "#6f42c1"
+            element "Container" {
+                background "#438dd5"
+                color "#ffffff"
             }
-
-            # Relaciones
-            relationship "Relationship" {
-                color "#495057"
+            element "Component" {
+                background "#85bbf0"
+                color "#000000"
             }
-            
-            # Contenedores Frontend: Borde Naranja
-            element "ContenedorFrontend" {
-                shape WebBrowser
-                stroke "#fd7e14"
-                color "#fd7e14"
+            element "Externo" {
+                background "#999999"
+                color "#ffffff"
             }
-        
-            # Contenedores Backend / Lógica: Borde Cian / Turquesa
-            element "ContenedorBackend" {
-                shape Box
-                stroke "#0dcaf0"
-                color "#0dcaf0"
-            }
-        
-            # Contenedores de Persistencia / Bases de Datos: Borde Ámbar / Dorado
-            element "ContenedorBD" {
+            element "BaseDatos" {
                 shape Cylinder
-                stroke "#ffc107"
-                color "#ffc107"
             }
-
-            # Componentes UI: Borde Índigo
-            element "ComponenteUI" {
+            element "Movil" {
+                shape MobileDevicePortrait
+            }
+            element "Web" {
                 shape WebBrowser
-                stroke "#6610f2"
-                color "#6610f2"
             }
-
-            # Componentes de Lógica de Negocio: Borde Verde Azulado
-            element "ComponenteNegocio" {
-                shape Component
-                stroke "#20c997"
-                color "#20c997"
+            relationship "Relationship" {
+                color "#707070"
             }
-
-            # Componentes de Infraestructura / Core: Borde Gris Oscuro
-            element "ComponenteCore" {
-                shape Component
-                stroke "#495057"
-                color "#495057"
-            }
-
-            # Componente de Sincronización: Borde Naranja
-            element "ComponenteSync" {
-                shape Component
-                stroke "#fd7e14"
-                color "#fd7e14"
-            }
-
-            # Componente de Acceso a Datos: Borde Ámbar
-            element "ComponenteDatos" {
-                shape Component
-                stroke "#ffc107"
-                color "#ffc107"
-            }
-
-            # Componente Gateway / Core API: Borde Turquesa
-            element "C3BackCore" {
-                shape Component
-                stroke "#0dcaf0"
-                color "#0dcaf0"
-            }
-
-            # Componente de Seguridad / Auth Middleware: Borde Rojo Suave
-            element "C3BackSeguridad" {
-                shape Component
-                stroke "#dc3545"
-                color "#dc3545"
-            }
-
-            # Componentes de Lógica de Negocio y Reglas: Borde Verde Azulado
-            element "C3BackNegocio" {
-                shape Component
-                stroke "#20c997"
-                color "#20c997"
+            # Aleja la etiqueta del cruce con "Aplica evaluaciones" en la vista de operacion.
+            relationship "EtiquetaCercaDelOrigen" {
+                position 25
             }
         }
     }
