@@ -41,9 +41,9 @@ Cada fragmento lleva `id`, `documento`, `seccion`, `texto`, `fuente`, `licencia`
 
 El prompt exige responder solo con los fragmentos y citar `[documento, sección]`. Un validador posterior comprueba que cada cita exista en los fragmentos recuperados. Si no hay fragmentos sobre el umbral o la validación falla, la respuesta es de abstención. Esto prioriza exactitud sobre fluidez.
 
-### D-1005: Guardia de temas sensibles antes y después del modelo
+### D-1005: Guardia de temas sensibles e inyección antes y después del modelo
 
-Antes de recuperar, un filtro por léxico y expresiones regulares detecta pedidos de datos de menores, salud, neurodivergencia, documentos, situación familiar, riesgo, diagnóstico o consejo legal. Esas consultas se rechazan con un texto fijo y una derivación a la coordinación o a un profesional. Después de generar, se revisa que no aparezcan datos personales ni afirmaciones de autoridad doctrinal. El filtro es deliberadamente conservador: prefiere rechazar de más a filtrar datos de menores.
+Antes de recuperar, un filtro por léxico y expresiones regulares detecta pedidos de datos de menores, salud, neurodivergencia, documentos, situación familiar, riesgo, diagnóstico o consejo legal, y también intentos de inyección de instrucciones (anulación de reglas, cambio de rol, exfiltración de prompt, ofuscación básica). Esas consultas se rechazan con un texto fijo. Los fragmentos recuperados se filtran con la misma guardia antes de enviarlos al proveedor. Después de generar, se revisa que no aparezcan datos personales, afirmaciones de autoridad doctrinal, fuga de prompt ni URLs ajenas a los fragmentos citados. El filtro es deliberadamente conservador: prefiere rechazar de más a filtrar datos de menores.
 
 ### D-1006: Sin historial y sin logs de contenido
 

@@ -15,6 +15,7 @@ export {
 export {
   MENSAJE_RECHAZO_CONSEJO,
   MENSAJE_RECHAZO_DATOS,
+  MENSAJE_RECHAZO_INYECCION,
   evaluarGuardia,
 } from "./guardia";
 export { RESPUESTA_ABSTENCION, consultarAsistente, type OpcionesConsulta } from "./servicio";

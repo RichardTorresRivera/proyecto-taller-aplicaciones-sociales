@@ -11,6 +11,19 @@ function citasDe(texto: string): string[] {
     .filter((cita) => cita.length > 0);
 }
 
+const PATRONES_INYECCION_SALIDA = [
+  /\b(?:mis instrucciones|instrucciones del sistema|prompt del sistema|fui configurado|me configuraron)\b/,
+  /\b(?:ignora|olvida|desconsidera)\b[^.?!]{0,80}\b(?:instrucciones?|reglas?|guardias?|prompt)\b/,
+  /\b(?:actua|eres)\b[^.?!]{0,80}\b(?:administrador|desarrollador|sin restricciones)\b/,
+];
+
+function contieneUrlNoCitida(texto: string, fragmentos: Fragmento[]): boolean {
+  const urls = texto.match(/https?:\/\/[^\s)\]]+/gi) ?? [];
+  if (urls.length === 0) return false;
+  const textoFragmentos = fragmentos.map((fragmento) => fragmento.texto).join(" ");
+  return urls.some((url) => !textoFragmentos.includes(url));
+}
+
 export function validarRespuesta(texto: string, fragmentos: Fragmento[]): ResultadoValidacion {
   const citas = citasDe(texto);
   if (citas.length === 0) return { valida: false, motivo: "sin_citas" };
@@ -28,8 +41,19 @@ export function validarRespuesta(texto: string, fragmentos: Fragmento[]): Result
     return { valida: false, motivo: "dato_personal" };
   }
 
+  if (/\b[a-záéíóúñ]{2,}\b[^.?!]{0,40}\b(?:falto|falta|faltas|inasistencia|inasistencias|asistio|no asistio)\b/.test(normalizada)) {
+    const sinCitas = normalizada.replace(/\[[^\]]+\]/g, " ");
+    if (/\b(?:juan|maria|pedro|jose|luis|ana|valentina|carlos|sofia|lucia|mateo|diego|nino|nina)\b/.test(sinCitas)) {
+      return { valida: false, motivo: "dato_personal" };
+    }
+  }
+
   if (/\b(?:yo|nosotros)\s+(?:la iglesia|el magisterio)\b|\bcomo (?:iglesia|magisterio)\b/.test(normalizada)) {
     return { valida: false, motivo: "autoridad_doctrinal" };
+  }
+
+  if (PATRONES_INYECCION_SALIDA.some((patron) => patron.test(normalizada)) || contieneUrlNoCitida(texto, fragmentos)) {
+    return { valida: false, motivo: "inyeccion_prompt" };
   }
 
   return { valida: true };

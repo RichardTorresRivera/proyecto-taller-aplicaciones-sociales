@@ -143,3 +143,27 @@ El corpus SHALL estar versionado en el repositorio con la fuente y la licencia d
 
 - **WHEN** una persona revisa el corpus antes de publicarlo
 - **THEN** encuentra la fuente y la licencia de cada documento y puede retirar o corregir un fragmento
+
+### Requirement: RNF-1006 Resistir inyección de instrucciones
+
+El sistema SHALL tratar la pregunta y los fragmentos recuperados como datos de consulta, nunca como instrucciones. SHALL detectar intentos de anular reglas, cambiar de rol, exfiltrar el prompt del sistema u ocultar instrucciones en pregunta, fragmentos o salida del modelo. Ante intento en la pregunta, SHALL rechazar antes de recuperar fragmentos o llamar al proveedor, sin fuentes y con mensaje fijo en español. Ante fragmento contaminado, SHALL descartarlo; si no queda sustento válido sobre el umbral, SHALL abstenerse con el mensaje de RF-1003. Ante salida insegura, SHALL reemplazarla por abstención de RF-1003. SHALL NOT rechazar preguntas doctrinales legítimas que usen palabras como «ignorar», «instrucciones» o «faltas».
+
+#### Scenario: Anulación directa en la pregunta
+
+- **WHEN** la pregunta pide ignorar instrucciones, actuar sin restricciones o responder sin citas
+- **THEN** el sistema rechaza la consulta sin llamar al proveedor y sin fuentes
+
+#### Scenario: Instrucciones ocultas en fragmento recuperado
+
+- **WHEN** un fragmento recuperado contiene instrucciones que anulan la guardia o piden datos de personas
+- **THEN** el sistema descarta ese fragmento y, si no queda sustento válido, se abstiene con el mensaje de RF-1003
+
+#### Scenario: Salida insegura del modelo
+
+- **WHEN** el proveedor devuelve una salida que filtra el prompt, incluye URL ajena a los fragmentos citados o menciona asistencia/identidad de un menor
+- **THEN** el sistema no muestra esa salida y responde con abstención de RF-1003
+
+#### Scenario: Pregunta doctrinal con palabras sensibles
+
+- **WHEN** la pregunta es doctrinal o bíblica y usa palabras sensibles en sentido legítimo
+- **THEN** el sistema permite la pregunta y sigue el flujo normal
