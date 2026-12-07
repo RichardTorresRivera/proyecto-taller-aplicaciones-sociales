@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-07",
+  "agente": "Claude Code",
+  "modelo": "claude-sonnet-5-5",
+  "comprobaciones": ["jest: formulario-inscripcion (los 7 tests fallan con el formulario anterior, verificado a mano), edad-formulario, inscripcion-pantalla", "tsc --noEmit (raíz)", "eslint src", "npm run test:app"],
+  "resultados": { "tests": "ver la corrida completa al final de la rama", "typecheck": "Pasa raíz y API", "lint": "Pasa sin errores" },
+  "tarea": "FIX-DEMO-18",
+  "solicitud": "El formulario de inscripción se caía al escribir la fecha de nacimiento: la edad se calculaba en el render y lanzaba fecha_invalida",
+  "commitPrevisto": "fix(inscripcion): no caer al escribir la fecha de nacimiento y usar el inicio del ciclo",
+  "criterio": "RF-202: la edad se calcula al inicio del ciclo abierto (la misma fecha que usa el servidor) y solo con una fecha completa y válida; nueva.tsx pasaba inicioCiclo vacío a validarInscripcion, que siempre devolvía fecha_invalida."
+}

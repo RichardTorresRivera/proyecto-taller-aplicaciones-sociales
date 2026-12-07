@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import NuevaInscripcion from "@/app/coordinacion/inscripcion/nueva";
@@ -14,7 +14,8 @@ jest.mock("expo-crypto", () => {
   return { randomUUID: () => `uuid-${++n}` };
 });
 jest.mock("@/components/catequizandos/use-conectividad", () => ({ useConectividad: () => ({ conConexion: true }) }));
-jest.mock("@/lib/catequizandos/inscripcion", () => ({ validarInscripcion: () => ({ bloqueos: [], advertencias: [] }) }));
+const mockValidar = jest.fn((..._args: unknown[]) => ({ bloqueos: [] as string[], advertencias: [] as string[] }));
+jest.mock("@/lib/catequizandos/inscripcion", () => ({ validarInscripcion: (...args: unknown[]) => mockValidar(...args) }));
 
 // Los pasos con formularios largos se sustituyen por un botón: aquí se prueba el cierre, no los formularios.
 jest.mock("@/components/catequizandos/formulario-inscripcion", () => {
@@ -61,9 +62,10 @@ const contexto: ContextoAcceso = {
 };
 
 const URL_FAMILIA = "https://sigecat.app/acceso/familia#t=token";
+const CICLO = { ciclo: { id: "ciclo-1", nombre: "Ciclo 2026", fechaInicio: "2026-03-01", fechaFin: "2026-12-31", estado: "abierto" } };
 
 function montar(respuestas: Record<string, unknown>) {
-  const cliente = crearClienteFalso(respuestas);
+  const cliente = crearClienteFalso({ "GET /ciclos/abierto": CICLO, ...respuestas });
   render(
     <ProveedorSesion cargar={async () => ({ tipo: "equipo", contexto })} cliente={cliente}>
       <NuevaInscripcion />
@@ -86,6 +88,18 @@ async function recorrerHastaInscribir() {
 }
 
 afterEach(() => jest.clearAllMocks());
+
+test("RF-202: el paso de datos valida con el inicio del ciclo abierto, no con una fecha vacía", async () => {
+  const cliente = montar({});
+  await waitFor(() => expect(cliente.llamadas.some((l) => l.ruta === "/ciclos/abierto")).toBe(true));
+  await act(async () => {});
+
+  fireEvent.press(await screen.findByText("Llenar niño"));
+  fireEvent.press(screen.getByText("Siguiente: Apoderado"));
+
+  expect(mockValidar).toHaveBeenCalled();
+  expect(mockValidar.mock.calls.at(-1)?.[1]).toEqual({ inicioCiclo: "2026-03-01" });
+});
 
 test("RF-202: tras inscribir se ve el cierre con el enlace de la familia y Ver carné abre el carné nuevo", async () => {
   montar({
@@ -227,6 +241,7 @@ describe("duplicado descartado como otro niño", () => {
           if (respuesta instanceof Error) throw respuesta;
           return respuesta;
         }
+        if (ruta === "/ciclos/abierto") return CICLO;
         if (ruta === "/inscripciones/duplicados/confirmar") return confirmacion;
         throw new Error(`sin respuesta para ${ruta}`);
       },

@@ -14,6 +14,7 @@ import { useConectividad } from "@/components/catequizandos/use-conectividad";
 import { prepararInscripcion } from "@/lib/catequizandos/api";
 import type { PeticionInscripcion, RespuestaInscripcion } from "@/lib/catequizandos/contratos";
 import { validarInscripcion } from "@/lib/catequizandos/inscripcion";
+import { useCarga } from "@/plataforma/api/usar-carga";
 import { useSesion } from "@/plataforma/seguridad/contexto-sesion";
 import { colores, espacio, tipografia } from "@/tema";
 
@@ -59,6 +60,11 @@ export default function NuevaInscripcion() {
 
   const api = apiCatequizandos;
 
+  // El servidor calcula la edad con el inicio del ciclo abierto: la pantalla usa esa misma fecha.
+  const cargarCiclo = useCallback(() => apiCatequizandos.cicloAbierto(), [apiCatequizandos]);
+  const { datos: ciclo } = useCarga(cargarCiclo);
+  const inicioCiclo = ciclo?.fechaInicio ?? "";
+
   // La confirmación vale para estos datos del niño: si cambian, el servidor la rechazaría.
   const cambiarValoresNino = (valores: ValoresInscripcionPaso1) => {
     setReferenciaDescartada(null);
@@ -77,12 +83,12 @@ export default function NuevaInscripcion() {
         consentimiento: consentimientoAceptado ? { id: "", apoderadoId: "", textoId: "", canal: "presencial" } : undefined,
         edadFueraRangoConfirmada,
       },
-      { inicioCiclo: "" }
+      { inicioCiclo }
     );
     setErroresNino(resultado.bloqueos);
     setAdvertenciasNino(resultado.advertencias);
     return resultado.bloqueos.length === 0;
-  }, [valoresNino, apoderadoContacto, consentimientoAceptado, edadFueraRangoConfirmada]);
+  }, [valoresNino, apoderadoContacto, consentimientoAceptado, edadFueraRangoConfirmada, inicioCiclo]);
 
   const inscribir = async () => {
     if (!conConexion) {
@@ -248,6 +254,7 @@ export default function NuevaInscripcion() {
                 setValores={cambiarValoresNino}
                 errores={erroresNino}
                 advertencias={advertenciasNino}
+                inicioCiclo={inicioCiclo}
               />
               {advertenciasNino.includes("edad_fuera_de_rango_sin_confirmar") && edadFueraRangoConfirmada === false && (
                 <Boton etiqueta="Confirmar edad fuera de rango" alPresionar={() => setEdadFueraRangoConfirmada(true)} variante="secundario" />

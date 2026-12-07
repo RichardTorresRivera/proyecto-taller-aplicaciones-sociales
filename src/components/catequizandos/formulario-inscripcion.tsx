@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Aviso, CampoTexto, GrupoOpciones } from "@/components/ui";
-import { estaEnRangoCatequesis, edadAlInicioDelCiclo } from "@/lib/catequizandos/edad";
+import { autocompletarFecha, edadSiEsValida, estaEnRangoCatequesis } from "@/lib/catequizandos/edad";
 import { colores, espacio, radio, tipografia } from "@/tema";
 
 type Sexo = "femenino" | "masculino";
@@ -19,19 +19,21 @@ export function FormularioInscripcion({
   setValores,
   errores,
   advertencias,
+  inicioCiclo,
 }: {
   valores: ValoresInscripcionPaso1;
   setValores: (valores: ValoresInscripcionPaso1) => void;
   errores: string[];
   advertencias: string[];
+  /** Inicio del ciclo abierto (AAAA-MM-DD), la misma fecha con la que se valida la inscripción; vacío si aún no se conoce. */
+  inicioCiclo: string;
 }) {
   const cambiar = (campo: keyof ValoresInscripcionPaso1, valor: string | boolean) => {
     setValores({ ...valores, [campo]: valor });
   };
 
-  const edad = valores.fechaNacimiento
-    ? edadAlInicioDelCiclo(valores.fechaNacimiento, valores.fechaNacimiento)
-    : null;
+  // Se calcula en cada render, también con la fecha a medio escribir: nunca debe lanzar.
+  const edad = edadSiEsValida(valores.fechaNacimiento, inicioCiclo);
   const enRango = edad !== null && estaEnRangoCatequesis(edad);
 
   return (
@@ -59,7 +61,7 @@ export function FormularioInscripcion({
         etiqueta="Fecha de nacimiento"
         marcador="AAAA-MM-DD"
         valor={valores.fechaNacimiento}
-        alCambiar={(v) => cambiar("fechaNacimiento", v)}
+        alCambiar={(v) => cambiar("fechaNacimiento", autocompletarFecha(v))}
         error={errores.includes("fecha_invalida") || (errores.includes("datos_obligatorios") && !valores.fechaNacimiento) ? "Fecha inválida" : undefined}
       />
       <GrupoOpciones
