@@ -11,6 +11,7 @@ import {
 } from '@/components/ui';
 import { PuntosPin, TecladoPin } from '@/components/seguridad/teclado-pin';
 import { CompartirEnlace } from '@/components/seguridad/compartir-enlace';
+import { ResultadoInscripcion } from '@/components/catequizandos/resultado-inscripcion';
 import { EnlaceGenerado } from '@/components/seguridad/enlace-generado';
 import { ComponenteConsentimiento } from '@/components/seguridad/consentimiento';
 import { TarjetaCarne } from '@/components/catequizandos/tarjeta-carne';
@@ -125,6 +126,19 @@ export default function Galeria() {
           <CompartirEnlace cuentaId="galeria" tipo="equipo" />
         </Tarjeta>
         <EnlaceGenerado url="https://sigecat.app/acceso/equipo#t=ejemplo" />
+      </Seccion>
+
+      <Seccion titulo="Resultado de la inscripción">
+        <ResultadoInscripcion
+          respuesta={{
+            inscripcionId: 'inscripcion-ejemplo',
+            catequizandoId: 'catequizando-ejemplo',
+            codigoCarne: 'SGC1:catequizando-ejemplo:1',
+            enlaces: [{ apoderadoId: 'apoderado-ejemplo', url: 'https://sigecat.app/acceso/familia#t=ejemplo' }],
+          }}
+          alVerCarne={() => undefined}
+          alInscribirOtro={() => undefined}
+        />
       </Seccion>
 
       <Seccion titulo="Consentimiento">

@@ -3,7 +3,8 @@ import { router, type Href } from "expo-router";
 import { ScrollView, StyleSheet, Text } from "react-native";
 import * as Crypto from "expo-crypto";
 
-import { Aviso, Boton, CampoTexto, GrupoOpciones, IndicadorPasos, Tarjeta } from "@/components/ui";
+import { Aviso, Boton, CampoTexto, GrupoOpciones, IndicadorPasos } from "@/components/ui";
+import { ResultadoInscripcion } from "@/components/catequizandos/resultado-inscripcion";
 import { AvisoSinConexion } from "@/components/catequizandos/aviso-sin-conexion";
 import { FormularioInscripcion, ValoresInscripcionPaso1 } from "@/components/catequizandos/formulario-inscripcion";
 import { SelectorGrupoSugerido, GrupoSeleccionado } from "@/components/catequizandos/selector-grupo-sugerido";
@@ -178,18 +179,36 @@ export default function NuevaInscripcion() {
     }
   };
 
+  // Otro niño empieza de cero: reutilizar el consentimiento o el apoderado del anterior mezclaría perfiles.
+  const reiniciar = () => {
+    setExito(undefined);
+    setError(null);
+    setDuplicadoReferencia(null);
+    setValoresNino({ nombres: "", apellidos: "", fechaNacimiento: "", sexo: null, bautizado: false });
+    setErroresNino([]);
+    setAdvertenciasNino([]);
+    setEdadFueraRangoConfirmada(false);
+    setApoderadoNombres("");
+    setApoderadoApellidos("");
+    setApoderadoRelacion("madre");
+    setApoderadoContacto("");
+    setApoderadoTipoContacto("telefono");
+    setConsentimientoAceptado(null);
+    setGrupoSeleccionado(null);
+    setPaso(1);
+  };
+
   const volverAPaso1 = () => setPaso(1);
   const volverAPaso2 = () => setPaso(2);
   const volverAPaso3 = () => setPaso(3);
 
   const exitoId = exito?.catequizandoId;
-  const exitoCodigo = exito?.codigoCarne;
 
   return (
     <ScrollView contentContainerStyle={estilos.contenido}>
-      {!cargando && !exito && !duplicadoReferencia && (
+      {!cargando && !duplicadoReferencia && (
         <>
-          <IndicadorPasos actual={paso} total={4} />
+          {paso !== 5 && <IndicadorPasos actual={paso} total={4} />}
 
           {!conConexion && (
             <AvisoSinConexion mensaje="Sin conexión. Los datos se guardan en memoria y se envían al reconectar." />
@@ -311,21 +330,13 @@ export default function NuevaInscripcion() {
           )}
 
           {paso === 5 && (
-            <>
-              <Text style={[tipografia.encabezado, estilos.tituloExito]}>Inscripción completada</Text>
-              {exitoId ? (
-                <Tarjeta>
-                  <Text style={[tipografia.cuerpoFuerte, estilos.texto]}>{exitoId}</Text>
-                  <Text style={[tipografia.cuerpo, estilos.texto]}>
-                    Código del carné: {exitoCodigo}
-                  </Text>
-                </Tarjeta>
-              ) : null}
-              <Boton etiqueta="Ver carné" alPresionar={() => {
+            <ResultadoInscripcion
+              respuesta={exito}
+              alVerCarne={() => {
                 if (exitoId) router.push(`/catequizandos/${exitoId}/carne` as Href);
-              }} />
-              <Boton etiqueta="Inscribir otro niño" variante="secundario" alPresionar={() => setPaso(1)} />
-            </>
+              }}
+              alInscribirOtro={reiniciar}
+            />
           )}
         </>
       )}
@@ -345,6 +356,5 @@ const estilos = StyleSheet.create({
   contenido: { flexGrow: 1, backgroundColor: colores.fondo, padding: espacio.xl, gap: espacio.m },
   tituloPaso: { color: colores.primario, fontWeight: "600", fontSize: 20, marginBottom: espacio.s },
   texto: { color: colores.textoSuave },
-  tituloExito: { color: colores.primario, fontWeight: "600", fontSize: 24, textAlign: "center" },
   textoExito: { color: colores.texto, textAlign: "center" },
 });

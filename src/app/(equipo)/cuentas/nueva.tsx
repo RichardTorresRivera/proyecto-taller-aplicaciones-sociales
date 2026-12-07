@@ -97,6 +97,7 @@ export default function NuevaCuenta() {
         alCambiar={setRol}
         opciones={opciones}
       />
+      <Text style={[tipografia.nota, estilos.nota]}>Las familias se crean al inscribir al catequizando.</Text>
 
       <Aviso
         tono="informativo"
@@ -118,4 +119,5 @@ const estilos = StyleSheet.create({
   contenido: { flexGrow: 1, backgroundColor: colores.fondo, padding: espacio.xl, gap: espacio.l },
   titulo: { color: colores.texto },
   error: { color: colores.errorTexto },
+  nota: { color: colores.textoSuave },
 });

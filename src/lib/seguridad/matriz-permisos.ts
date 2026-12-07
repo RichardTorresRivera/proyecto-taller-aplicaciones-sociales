@@ -60,10 +60,12 @@ export function permisoPara(accion: string): Permiso | undefined {
 }
 
 /**
- * Roles que quien administra puede asignar. La administracion puede todos;
- * la coordinacion solo catequista y familia (S-19). Misma regla que la API.
+ * Roles que se pueden asignar desde Cuentas. La administracion puede todos;
+ * la coordinacion solo catequista (S-19). La familia queda fuera a proposito:
+ * una cuenta de familia necesita un apoderado vinculado a un catequizando y
+ * solo la inscripcion lo crea; desde Cuentas la API la rechaza.
  */
 export function rolesAsignables(rolesPropios: readonly Rol[]): Rol[] {
-  if (rolesPropios.includes("administracion")) return ["administracion", "coordinacion", "catequista", "familia", "supervision"];
-  return ["catequista", "familia"];
+  if (rolesPropios.includes("administracion")) return ["administracion", "coordinacion", "catequista", "supervision"];
+  return ["catequista"];
 }

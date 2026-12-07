@@ -56,13 +56,14 @@ test("RF-105: el alta exige seudónimo si la persona es menor", async () => {
   expect(cliente.llamadas.filter((llamada) => llamada.ruta === "/cuentas")).toHaveLength(0);
 });
 
-test("RF-102: COORD solo puede elegir los roles catequista y familia", async () => {
+test("RF-102: COORD solo puede elegir el rol catequista; las familias se crean al inscribir", async () => {
   montar();
 
   expect(await screen.findByText("Catequista")).toBeTruthy();
-  expect(screen.getByText("Familia")).toBeTruthy();
+  expect(screen.queryByText("Familia")).toBeNull();
   expect(screen.queryByText("Administración")).toBeNull();
   expect(screen.queryByText("Supervisión")).toBeNull();
+  expect(screen.getByText("Las familias se crean al inscribir al catequizando.")).toBeTruthy();
 });
 
 const fichaNueva = {
@@ -78,7 +79,7 @@ test("RF-105: tras crear la cuenta se abre su ficha con el id nuevo para generar
 
   fireEvent.changeText(screen.getByLabelText("Seudónimo"), "Los Andes");
   fireEvent.press(screen.getByText("No"));
-  fireEvent.press(screen.getByText("Familia"));
+  fireEvent.press(screen.getByText("Catequista"));
   fireEvent.press(screen.getByText("Crear la cuenta"));
 
   await waitFor(() => {

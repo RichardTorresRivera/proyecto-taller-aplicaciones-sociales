@@ -1,0 +1,20 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-06",
+  "agente": "Claude Code",
+  "modelo": "claude-sonnet-5-5",
+  "comprobaciones": [
+    "jest: cuenta-alta, resultado-inscripcion, cuentas-lista, administracion-cuentas",
+    "tsc --noEmit (raíz)",
+    "eslint src"
+  ],
+  "resultados": {
+    "tests": "4 suites y 16 tests en verde (solo las suites afectadas; la corrida completa va al final de la rama)",
+    "typecheck": "Pasa raíz",
+    "lint": "Pasa sin errores"
+  },
+  "tarea": "FIX-DEMO-2",
+  "solicitud": "Quitar el rol familia de Cuentas y mostrar los enlaces de familia que devuelve la inscripción",
+  "commitPrevisto": "fix(inscripcion): mostrar los enlaces de familia y quitar el rol familia de Cuentas",
+  "criterio": "RF-102: coordinación solo asigna catequista desde Cuentas; RF-110: el enlace de familia emitido al inscribir se muestra con Copiar y Compartir; RF-202: el paso final de la inscripción se renderiza (la condición !exito lo ocultaba)."
+}
