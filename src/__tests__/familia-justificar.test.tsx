@@ -88,3 +88,16 @@ test("RF-403: se pueden añadir ausencias de otro hijo antes de enviar", async (
   await waitFor(() => expect(enviar).toHaveBeenCalled());
   expect(enviar.mock.calls[0][0].ausencias.map((a: { catequizandoId: string }) => a.catequizandoId)).toEqual(["nino-1", "nino-2"]);
 });
+
+test("RNF-404: un fallo que no es de conexión no se presenta como Sin conexión", async () => {
+  enviar.mockRejectedValueOnce(new Error("fallo inesperado"));
+  montar();
+  await screen.findByText("Ana · domingo 8 de noviembre");
+  fireEvent.press(screen.getByText("Salud del niño"));
+  fireEvent.press(screen.getByText("Tomar foto"));
+  await waitFor(() => expect(botonEnviar().props.accessibilityState?.disabled).toBeFalsy());
+  fireEvent.press(botonEnviar());
+
+  expect(await screen.findByText("No se envió. Algo falló: inténtalo otra vez.")).toBeTruthy();
+  expect(screen.queryByText(/Sin conexión/)).toBeNull();
+});

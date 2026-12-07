@@ -13,6 +13,7 @@ import { MAXIMO_FOTOS } from "@/lib/justificaciones/evidencia";
 import type { FilaAusencias } from "@/lib/justificaciones/justificables";
 import { AVISO_SIN_CONEXION, etiquetaFecha, etiquetaSesiones } from "@/lib/justificaciones/presentacion";
 import type { AusenciaRef, Causa } from "@/lib/justificaciones/tipos";
+import { mensajeDeError } from "@/plataforma/api/errores";
 import { marcarBandejaDesactualizada } from "@/plataforma/justificaciones/bandeja-vigente";
 import type { ImagenLocal } from "@/plataforma/justificaciones/comprimir-foto";
 import { crearBorrador, enviarJustificacion, ErrorEnvio, type Borrador } from "@/plataforma/justificaciones/enviar-justificacion";
@@ -81,7 +82,7 @@ export function FormularioJustificacion({ titulo, filas, nombres, marcadasAlInic
       if (fallo instanceof ErrorEnvio) {
         borrador.current = (fallo as ErrorEnvio & { borrador?: Borrador }).borrador ?? borrador.current;
         setAviso(fallo.mensajeVisible);
-      } else setAviso(AVISO_SIN_CONEXION);
+      } else setAviso(mensajeDeError(fallo, "envio"));
       // La foto ya se borró del celular: hay que volver a tomarla para reintentar.
       setFotos([]);
     } finally {

@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-06",
+  "agente": "Claude Code",
+  "modelo": "claude-sonnet-5-5",
+  "comprobaciones": ["jest: familia-justificar", "tsc --noEmit (raíz)", "eslint sobre los archivos tocados"],
+  "resultados": { "tests": "4 tests en verde en familia-justificar (la corrida completa va al final)", "typecheck": "Pasa raíz", "lint": "Pasa sin errores" },
+  "tarea": "FIX-DEMO-6",
+  "solicitud": "El formulario de justificación mostraba Sin conexión ante cualquier error que no fuera ErrorEnvio",
+  "commitPrevisto": "fix(errores): no decir Sin conexion en el formulario ante errores que no son de red",
+  "criterio": "RNF-404: el aviso de envío dice sin conexión solo si no hay red."
+}
