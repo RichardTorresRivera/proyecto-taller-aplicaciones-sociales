@@ -52,3 +52,6 @@ infra/*.bicepparam
 !infra/*.example.bicepparam
 *.compiled.json
 __pycache__/
+
+# Local Netlify folder
+.netlify

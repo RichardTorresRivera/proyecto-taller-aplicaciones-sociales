@@ -72,6 +72,13 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "fa5224b2-1a77-40f5-a9c1-b901038585c5"
+      }
+    },
+    "owner": "bruno_west0"
   }
 }
