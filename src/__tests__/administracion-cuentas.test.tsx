@@ -8,6 +8,8 @@ import { ProveedorSesion } from "@/plataforma/seguridad/contexto-sesion";
 
 import { crearClienteFalso } from "./soporte/cliente-falso";
 
+jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn().mockResolvedValue(true) }));
+
 jest.mock("expo-crypto", () => ({
   randomUUID: () => "11111111-1111-4111-8111-111111111111",
 }));
@@ -72,6 +74,7 @@ test("RNF-105: COORD crea una cuenta, asigna el rol y genera el enlace desde la 
     </ProveedorSesion>
   );
   fireEvent.press(await screen.findByText("Generar enlace del equipo"));
+  fireEvent.press(await screen.findByText("Compartir"));
 
   await waitFor(() =>
     expect(compartir).toHaveBeenCalledWith({

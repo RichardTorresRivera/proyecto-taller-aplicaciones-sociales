@@ -11,6 +11,7 @@ import {
 } from '@/components/ui';
 import { PuntosPin, TecladoPin } from '@/components/seguridad/teclado-pin';
 import { CompartirEnlace } from '@/components/seguridad/compartir-enlace';
+import { EnlaceGenerado } from '@/components/seguridad/enlace-generado';
 import { ComponenteConsentimiento } from '@/components/seguridad/consentimiento';
 import { TarjetaCarne } from '@/components/catequizandos/tarjeta-carne';
 import { FormularioJustificacion } from '@/components/justificaciones/formulario-justificacion';
@@ -123,6 +124,7 @@ export default function Galeria() {
           </Text>
           <CompartirEnlace cuentaId="galeria" tipo="equipo" />
         </Tarjeta>
+        <EnlaceGenerado url="https://sigecat.app/acceso/equipo#t=ejemplo" />
       </Seccion>
 
       <Seccion titulo="Consentimiento">

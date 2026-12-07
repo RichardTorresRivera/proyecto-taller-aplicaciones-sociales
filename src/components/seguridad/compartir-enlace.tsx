@@ -1,35 +1,35 @@
 import { useState } from "react";
-import { Share, Text } from "react-native";
+import { Text } from "react-native";
 
 import { Boton } from "@/components/ui";
+import { EnlaceGenerado } from "@/components/seguridad/enlace-generado";
 import { useSesion } from "@/plataforma/seguridad/contexto-sesion";
 import { colores, espacio, tipografia } from "@/tema";
 
 export type PropiedadesCompartirEnlace = {
   cuentaId: string;
   tipo: "equipo" | "familia";
+  /** Se llama al cerrar el aviso del enlace, no al emitirlo: recargar antes lo desmontaría. */
   alGenerar?: () => void;
 };
 
 /**
- * Genera el enlace y lo comparte con la hoja del sistema. No usa ningun
- * servicio de mensajeria: el enlace viaja por el canal que ya usa la familia.
+ * Emite el enlace y lo deja a la vista para copiarlo o compartirlo. Emitir
+ * termina el enlace anterior, por eso el resultado no depende de la hoja de
+ * compartir del sistema.
  */
 export function CompartirEnlace({ cuentaId, tipo, alGenerar }: PropiedadesCompartirEnlace) {
   const { api } = useSesion();
-  const [mensaje, setMensaje] = useState<string | null>(null);
+  const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
 
-  const compartir = async () => {
+  const generar = async () => {
     setOcupado(true);
     setError(null);
-    setMensaje(null);
     try {
-      const { url } = await api.emitirEnlace(cuentaId, tipo);
-      await Share.share({ message: url, title: "Tu enlace de SIGECAT" });
-      setMensaje("Enlace compartido.");
-      alGenerar?.();
+      const respuesta = await api.emitirEnlace(cuentaId, tipo);
+      setUrl(respuesta.url);
     } catch {
       setError("No pudimos generar el enlace. Inténtalo otra vez.");
     } finally {
@@ -37,28 +37,23 @@ export function CompartirEnlace({ cuentaId, tipo, alGenerar }: PropiedadesCompar
     }
   };
 
+  const cerrar = () => {
+    setUrl(null);
+    alGenerar?.();
+  };
+
+  if (url) return <EnlaceGenerado url={url} alCerrar={cerrar} />;
+
   return (
     <>
       <Boton
         etiqueta={tipo === "familia" ? "Generar enlace de familia" : "Generar enlace del equipo"}
-        alPresionar={() => void compartir()}
+        alPresionar={() => void generar()}
         cargando={ocupado}
       />
-      {mensaje ? <TextoNota texto={mensaje} /> : null}
-      {error ? <TextoNota texto={error} error /> : null}
+      {error ? (
+        <Text style={[tipografia.nota, { color: colores.errorTexto, marginTop: espacio.s }]}>{error}</Text>
+      ) : null}
     </>
-  );
-}
-
-function TextoNota({ texto, error = false }: { texto: string; error?: boolean }) {
-  return (
-    <Text
-      style={[
-        tipografia.nota,
-        { color: error ? colores.errorTexto : colores.textoSuave, marginTop: espacio.s },
-      ]}
-    >
-      {texto}
-    </Text>
   );
 }

@@ -26,6 +26,7 @@ export default function FichaCuenta({ id, nueva }: { id?: string; nueva?: boolea
   const cargar = useCallback(() => api.leerCuenta(cuentaId), [api, cuentaId]);
   const { datos, error, cargando, recargar } = useCarga(cargar);
   const [mensaje, setMensaje] = useState<string | null>(null);
+  const [errorRevocar, setErrorRevocar] = useState<string | null>(null);
 
   if (cargando) {
     return (
@@ -54,10 +55,14 @@ export default function FichaCuenta({ id, nueva }: { id?: string; nueva?: boolea
       mensaje: `El enlace de ${datos.identidadOperativa} dejará de funcionar en la siguiente petición.`,
       etiquetaConfirmar: "Revocar",
       alConfirmar: () => {
-        void api.revocarEnlace(datos.id).then(() => {
-          setMensaje("Enlace revocado.");
-          recargar();
-        });
+        setErrorRevocar(null);
+        api
+          .revocarEnlace(datos.id)
+          .then(() => {
+            setMensaje("Enlace revocado.");
+            recargar();
+          })
+          .catch(() => setErrorRevocar("No pudimos revocar el enlace. Inténtalo otra vez."));
       },
     });
   };
@@ -82,6 +87,7 @@ export default function FichaCuenta({ id, nueva }: { id?: string; nueva?: boolea
       ) : null}
 
       {mensaje ? <Aviso tono="informativo" mensaje={mensaje} /> : null}
+      {errorRevocar ? <Aviso tono="error" mensaje={errorRevocar} /> : null}
 
       <Tarjeta>
         <Text style={[tipografia.cuerpoFuerte, estilos.negrita]}>Enlace de acceso</Text>

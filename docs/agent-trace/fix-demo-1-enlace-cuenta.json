@@ -1,0 +1,20 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-06",
+  "agente": "Claude Code",
+  "modelo": "claude-sonnet-5-5",
+  "comprobaciones": [
+    "jest: cuenta-enlace, administracion-cuentas, cuenta-alta",
+    "tsc --noEmit (raíz)",
+    "eslint sobre los archivos tocados"
+  ],
+  "resultados": {
+    "tests": "3 suites y 15 tests en verde (solo las suites afectadas; la corrida completa va al final de la rama)",
+    "typecheck": "Pasa raíz",
+    "lint": "Pasa sin errores"
+  },
+  "tarea": "FIX-DEMO-1",
+  "solicitud": "El enlace de cuenta no debe perderse si Share falla o se cancela; revocar debe mostrar su error",
+  "commitPrevisto": "fix(seguridad): mostrar el enlace emitido con Copiar y Compartir",
+  "criterio": "RF-110: el enlace queda a la vista tras emitirlo y compartir no es la única vía; RF-111: revocar muestra el error si falla."
+}
