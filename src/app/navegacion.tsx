@@ -67,12 +67,6 @@ const SECCIONES: {
         movil: true,
       },
       {
-        titulo: "Ficha de cuenta",
-        subtitulo: "Identidad operativa, roles y enlace de acceso",
-        ruta: "/cuentas/[id]",
-        movil: true,
-      },
-      {
         titulo: "Delegaciones",
         subtitulo: "Lista y alta de delegaciones de coordinación",
         ruta: "/delegaciones",
@@ -168,30 +162,13 @@ const SECCIONES: {
         movil: true,
       },
       {
-        titulo: "Perfil de niño",
-        subtitulo: "Nombre, edad, grupo, apoderados y documentos",
-        ruta: "/catequizandos/[id]",
-        movil: true,
-      },
-      {
-        titulo: "Carné individual",
-        subtitulo: "QR SGC1 y número de emisión",
-        ruta: "/catequizandos/[id]/carne",
-        movil: true,
-      },
-      {
         titulo: "Grupos de coordinación",
         subtitulo: "Conteo de niños y aviso de grupo sin catequista",
         ruta: "/coordinacion/grupos",
         movil: true,
       },
+      // Perfil, carné individual, carnés del grupo y ficha de cuenta llevan un id: se abren desde su lista o desde "Ver carné", no desde este menú.
       // TODO: volver a listar "Nuevo grupo" (/coordinacion/grupos/nuevo) cuando exista esa pantalla.
-      {
-        titulo: "Carnés del grupo (imprimible)",
-        subtitulo: "Hoja con QR para imprimir o guardar como PDF",
-        ruta: "/coordinacion/grupos/[id]/carnes",
-        movil: true,
-      },
     ],
   },
   {

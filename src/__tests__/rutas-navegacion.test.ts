@@ -33,6 +33,8 @@ function existe(destino: string, patrones: string[][]): boolean {
 
 type Destino = { archivo: string; linea: number; ruta: string };
 
+const PROPIEDAD_RUTA = /\bruta:\s*(["'`])(\/[^"'`]*)\1/g;
+
 /**
  * Destinos escritos como literal en `router.push/replace` (cadena, plantilla u objeto con `pathname`)
  * y en propiedades `ruta:` que las pantallas de navegación pasan a `router.push`.
@@ -40,10 +42,9 @@ type Destino = { archivo: string; linea: number; ruta: string };
 function destinosDeNavegacion(): Destino[] {
   const encontrados: Destino[] = [];
   const llamada = /router\.(?:push|replace)\(\s*(?:\{\s*pathname:\s*)?(["'`])([^"'`]*)\1/g;
-  const propiedad = /\bruta:\s*(["'`])(\/[^"'`]*)\1/g;
   for (const archivo of archivos(RAIZ)) {
     const contenido = fs.readFileSync(archivo, "utf8");
-    for (const expresion of [llamada, propiedad]) {
+    for (const expresion of [llamada, PROPIEDAD_RUTA]) {
       for (const coincidencia of contenido.matchAll(expresion)) {
         const ruta = coincidencia[2].replace(/\$\{[^}]*\}/g, "x");
         if (!ruta.startsWith("/")) continue;
@@ -79,4 +80,18 @@ test("el comprobador distingue rutas con archivo de rutas sin archivo", () => {
   expect(existe("/familia", patrones)).toBe(true);
   expect(existe("/coordinacion/grupos/nuevo", patrones)).toBe(false);
   expect(existe("/ruta/que/no/existe", patrones)).toBe(false);
+});
+
+test("ninguna ruta del menú de navegación lleva un parámetro [id] sin resolver", () => {
+  const conCorchetes = destinosDeNavegacion()
+    .filter((destino) => destino.archivo === "app/navegacion.tsx" && destino.ruta.includes("["))
+    .map((destino) => `${destino.archivo}:${destino.linea} → ${destino.ruta}`);
+
+  expect(conCorchetes).toEqual([]);
+});
+
+test("el comprobador de corchetes lee las rutas del menú y detecta un [id]", () => {
+  const fuente = fs.readFileSync(path.join(RAIZ, "app", "navegacion.tsx"), "utf8");
+  expect(Array.from(fuente.matchAll(PROPIEDAD_RUTA)).length).toBeGreaterThan(10);
+  expect(Array.from('{ ruta: "/catequizandos/[id]" }'.matchAll(PROPIEDAD_RUTA))[0][2]).toContain("[");
 });

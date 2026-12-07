@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-07",
+  "agente": "Claude Code",
+  "modelo": "claude-sonnet-5-5",
+  "comprobaciones": ["jest: rutas-navegacion (falla con el menú anterior, verificado a mano)", "tsc --noEmit (raíz)", "eslint sobre los archivos tocados"],
+  "resultados": { "tests": "5 tests en verde en rutas-navegacion (la corrida completa va al final)", "typecheck": "Pasa raíz", "lint": "Pasa sin errores" },
+  "tarea": "FIX-DEMO-8",
+  "solicitud": "Quitar del menú de navegación las entradas con [id] literal, que dan error al tocarlas",
+  "commitPrevisto": "fix(navegacion): quitar del menu las rutas con [id] sin resolver",
+  "criterio": "Perfil, carné individual, carnés del grupo y ficha de cuenta se abren desde su lista o desde Ver carné; un test falla si una ruta del menú contiene [."
+}
