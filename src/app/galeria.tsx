@@ -11,6 +11,7 @@ import {
 } from '@/components/ui';
 import { PuntosPin, TecladoPin } from '@/components/seguridad/teclado-pin';
 import { CompartirEnlace } from '@/components/seguridad/compartir-enlace';
+import { NinoYaInscrito } from '@/components/catequizandos/nino-ya-inscrito';
 import { ResultadoInscripcion } from '@/components/catequizandos/resultado-inscripcion';
 import { EnlaceGenerado } from '@/components/seguridad/enlace-generado';
 import { ComponenteConsentimiento } from '@/components/seguridad/consentimiento';
@@ -137,6 +138,15 @@ export default function Galeria() {
             enlaces: [{ apoderadoId: 'apoderado-ejemplo', url: 'https://sigecat.app/acceso/familia#t=ejemplo' }],
           }}
           alVerCarne={() => undefined}
+          alInscribirOtro={() => undefined}
+        />
+      </Seccion>
+
+      <Seccion titulo="Niño ya inscrito">
+        <NinoYaInscrito
+          catequizandoId="catequizando-ejemplo"
+          alVerCarne={() => undefined}
+          alVerPerfil={() => undefined}
           alInscribirOtro={() => undefined}
         />
       </Seccion>

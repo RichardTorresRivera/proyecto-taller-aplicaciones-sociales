@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-07",
+  "agente": "Claude Code",
+  "modelo": "claude-sonnet-5-5",
+  "comprobaciones": ["jest: inscripcion-pantalla (los 3 casos de duplicado fallan con el nueva.tsx anterior, verificado a mano), nino-ya-inscrito, resultado-inscripcion, rutas-navegacion", "tsc --noEmit (raíz)", "eslint src"],
+  "resultados": { "tests": "verde en las suites afectadas (la corrida completa va al final)", "typecheck": "Pasa raíz", "lint": "Pasa sin errores" },
+  "tarea": "FIX-DEMO-11",
+  "solicitud": "Al confirmar que es el mismo niño, Ver carné debe abrir el carné del niño existente; sin id, ocultar el botón y ofrecer ir al perfil",
+  "commitPrevisto": "fix(inscripcion): abrir el carne del nino existente al confirmar un duplicado",
+  "criterio": "RF-202: la confirmación del duplicado devuelve catequizandoId; antes se descartaba y salía Inscripción completada sin carné."
+}

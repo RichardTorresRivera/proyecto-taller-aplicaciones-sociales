@@ -8,8 +8,7 @@ import { confirmarAccion } from "@/plataforma/confirmar-accion";
 import { colores, tipografia } from "@/tema";
 
 export type PropiedadesResultadoInscripcion = {
-  /** Ausente cuando la inscripción se confirmó como duplicado de un perfil existente. */
-  respuesta?: RespuestaInscripcion;
+  respuesta: RespuestaInscripcion;
   alVerCarne: () => void;
   alInscribirOtro: () => void;
 };
@@ -17,7 +16,7 @@ export type PropiedadesResultadoInscripcion = {
 /** Cierre de la inscripción: el carné y los enlaces de la familia, que el servidor no vuelve a mostrar. */
 export function ResultadoInscripcion({ respuesta, alVerCarne, alInscribirOtro }: PropiedadesResultadoInscripcion) {
   // El servidor solo devuelve el enlace de una cuenta de familia recién creada.
-  const enlaces = (respuesta?.enlaces ?? []).filter((enlace) => Boolean(enlace.url));
+  const enlaces = respuesta.enlaces.filter((enlace) => Boolean(enlace.url));
   const [guardados, setGuardados] = useState<ReadonlySet<string>>(new Set());
   // Solo "Copiar" con éxito o "Ya lo guardé" cuentan: abrir Compartir no dice si el mensaje salió.
   const marcarGuardado = (apoderadoId: string) => setGuardados((actuales) => new Set(actuales).add(apoderadoId));
@@ -39,12 +38,10 @@ export function ResultadoInscripcion({ respuesta, alVerCarne, alInscribirOtro }:
   return (
     <>
       <Text style={[tipografia.encabezado, estilos.titulo]}>Inscripción completada</Text>
-      {respuesta ? (
-        <Tarjeta>
-          <Text style={[tipografia.cuerpoFuerte, estilos.texto]}>{respuesta.catequizandoId}</Text>
-          <Text style={[tipografia.cuerpo, estilos.texto]}>Código del carné: {respuesta.codigoCarne}</Text>
-        </Tarjeta>
-      ) : null}
+      <Tarjeta>
+        <Text style={[tipografia.cuerpoFuerte, estilos.texto]}>{respuesta.catequizandoId}</Text>
+        <Text style={[tipografia.cuerpo, estilos.texto]}>Código del carné: {respuesta.codigoCarne}</Text>
+      </Tarjeta>
       {enlaces.map((enlace, indice) => (
         <EnlaceGenerado
           key={enlace.apoderadoId}

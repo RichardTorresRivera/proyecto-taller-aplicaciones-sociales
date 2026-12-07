@@ -1,5 +1,5 @@
 import type { Grupo } from "./modelo";
-import type { Carne, PeticionInscripcion, RespuestaInscripcion } from "./contratos";
+import type { Carne, PeticionInscripcion, RespuestaConfirmacionDuplicado, RespuestaInscripcion } from "./contratos";
 
 export type ClienteHttp = { solicitar<T>(metodo: string, ruta: string, cuerpo?: unknown): Promise<T> };
 
@@ -40,7 +40,7 @@ export function crearApiCatequizandos(cliente: ClienteHttp) {
     inscribir: (datos: PeticionInscripcion) =>
       cliente.solicitar<RespuestaInscripcion>("POST", "/inscripciones", datos),
     confirmarDuplicado: (referencia: string, esElMismo: boolean) =>
-      cliente.solicitar("POST", "/inscripciones/duplicados/confirmar", { referencia, esElMismo }),
+      cliente.solicitar<RespuestaConfirmacionDuplicado>("POST", "/inscripciones/duplicados/confirmar", { referencia, esElMismo }),
     consultarPerfil: (id: string) =>
       cliente.solicitar("GET", `/catequizandos/${encodeURIComponent(id)}/perfil`),
     consultarDocumentos: (id: string) =>

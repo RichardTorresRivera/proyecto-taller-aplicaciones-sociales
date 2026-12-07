@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text } from "react-native";
 import * as Crypto from "expo-crypto";
 
 import { Aviso, Boton, CampoTexto, GrupoOpciones, IndicadorPasos } from "@/components/ui";
+import { NinoYaInscrito } from "@/components/catequizandos/nino-ya-inscrito";
 import { ResultadoInscripcion } from "@/components/catequizandos/resultado-inscripcion";
 import { AvisoSinConexion } from "@/components/catequizandos/aviso-sin-conexion";
 import { FormularioInscripcion, ValoresInscripcionPaso1 } from "@/components/catequizandos/formulario-inscripcion";
@@ -27,6 +28,7 @@ export default function NuevaInscripcion() {
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<RespuestaInscripcion | undefined>(undefined);
   const [duplicadoReferencia, setDuplicadoReferencia] = useState<string | null>(null);
+  const [yaInscrito, setYaInscrito] = useState<{ catequizandoId: string | null } | null>(null);
 
   const [valoresNino, setValoresNino] = useState<ValoresInscripcionPaso1>({
     nombres: "",
@@ -165,10 +167,13 @@ export default function NuevaInscripcion() {
     if (!duplicadoReferencia) return;
     setCargando(true);
     try {
-      await api.confirmarDuplicado(duplicadoReferencia, esElMismo);
+      const respuesta = await api.confirmarDuplicado(duplicadoReferencia, esElMismo);
       setCargando(false);
       setDuplicadoReferencia(null);
       if (esElMismo) {
+        // El perfil ya existía: no hay inscripción nueva, así que el carné es el del niño que devuelve el servidor.
+        const existente = respuesta?.catequizandoId;
+        setYaInscrito({ catequizandoId: typeof existente === "string" && existente ? existente : null });
         setPaso(5);
       } else {
         setError("Se canceló el duplicado. Puedes continuar con un perfil nuevo.");
@@ -182,6 +187,7 @@ export default function NuevaInscripcion() {
   // Otro niño empieza de cero: reutilizar el consentimiento o el apoderado del anterior mezclaría perfiles.
   const reiniciar = () => {
     setExito(undefined);
+    setYaInscrito(null);
     setError(null);
     setDuplicadoReferencia(null);
     setValoresNino({ nombres: "", apellidos: "", fechaNacimiento: "", sexo: null, bautizado: false });
@@ -201,8 +207,6 @@ export default function NuevaInscripcion() {
   const volverAPaso1 = () => setPaso(1);
   const volverAPaso2 = () => setPaso(2);
   const volverAPaso3 = () => setPaso(3);
-
-  const exitoId = exito?.catequizandoId;
 
   return (
     <ScrollView contentContainerStyle={estilos.contenido}>
@@ -329,12 +333,21 @@ export default function NuevaInscripcion() {
             </>
           )}
 
-          {paso === 5 && (
+          {paso === 5 && exito && (
             <ResultadoInscripcion
               respuesta={exito}
-              alVerCarne={() => {
-                if (exitoId) router.push(`/catequizandos/${exitoId}/carne` as Href);
-              }}
+              alVerCarne={() => router.push(`/catequizandos/${exito.catequizandoId}/carne` as Href)}
+              alInscribirOtro={reiniciar}
+            />
+          )}
+
+          {paso === 5 && !exito && yaInscrito && (
+            <NinoYaInscrito
+              catequizandoId={yaInscrito.catequizandoId}
+              alVerCarne={() => router.push(`/catequizandos/${yaInscrito.catequizandoId}/carne` as Href)}
+              alVerPerfil={() =>
+                router.push((yaInscrito.catequizandoId ? `/catequizandos/${yaInscrito.catequizandoId}` : "/mis-catequizandos") as Href)
+              }
               alInscribirOtro={reiniciar}
             />
           )}
