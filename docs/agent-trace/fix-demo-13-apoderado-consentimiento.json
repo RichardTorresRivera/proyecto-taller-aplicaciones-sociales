@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-07",
+  "agente": "Claude Code",
+  "modelo": "claude-sonnet-5-5",
+  "comprobaciones": ["jest: inscripcion-pantalla (los 2 tests nuevos fallan con el nueva.tsx anterior, verificado a mano)", "tsc --noEmit (raíz)", "eslint src"],
+  "resultados": { "tests": "6 tests en verde en inscripcion-pantalla (la corrida completa va al final)", "typecheck": "Pasa raíz", "lint": "Pasa sin errores" },
+  "tarea": "FIX-DEMO-13",
+  "solicitud": "El consentimiento y el apoderado de la inscripción deben llevar el mismo id",
+  "commitPrevisto": "fix(inscripcion): usar el mismo id para el apoderado y su consentimiento",
+  "criterio": "RF-106: el servidor valida el consentimiento contra el vínculo del apoderado y respondía 422 consentimiento_invalido porque el cliente generaba dos ids distintos."
+}

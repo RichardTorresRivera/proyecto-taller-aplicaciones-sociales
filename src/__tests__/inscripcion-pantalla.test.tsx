@@ -157,3 +157,34 @@ describe("duplicado confirmado como el mismo niño", () => {
     expect(screen.queryByText("Este niño ya estaba inscrito")).toBeNull();
   });
 });
+
+describe("el apoderado y su consentimiento", () => {
+  const exito = { inscripcionId: "inscripcion-1", catequizandoId: "nuevo-1", codigoCarne: "SGC1:nuevo-1:1", enlaces: [] };
+  type Cuerpo = { apoderados: { apoderado: { id: string } }[]; consentimiento: { apoderadoId: string } };
+  const cuerpos = (cliente: ReturnType<typeof montar>) =>
+    cliente.llamadas.filter((l) => l.ruta === "/inscripciones").map((l) => l.cuerpo as Cuerpo);
+
+  test("RF-106: el consentimiento y el apoderado del body llevan el mismo id, o el servidor lo rechaza", async () => {
+    const cliente = montar({ "POST /inscripciones": exito });
+
+    await recorrerHastaInscribir();
+    await screen.findByText("Inscripción completada");
+
+    const [cuerpo] = cuerpos(cliente);
+    expect(cuerpo.apoderados[0].apoderado.id).toBeTruthy();
+    expect(cuerpo.consentimiento.apoderadoId).toBe(cuerpo.apoderados[0].apoderado.id);
+  });
+
+  test("RF-106: Inscribir otro niño genera un apoderado nuevo, pero de nuevo el mismo para su consentimiento", async () => {
+    const cliente = montar({ "POST /inscripciones": exito });
+
+    await recorrerHastaInscribir();
+    fireEvent.press(await screen.findByText("Inscribir otro niño"));
+    await recorrerHastaInscribir();
+    await waitFor(() => expect(cuerpos(cliente)).toHaveLength(2));
+
+    const [primero, segundo] = cuerpos(cliente);
+    expect(segundo.consentimiento.apoderadoId).toBe(segundo.apoderados[0].apoderado.id);
+    expect(segundo.apoderados[0].apoderado.id).not.toBe(primero.apoderados[0].apoderado.id);
+  });
+});

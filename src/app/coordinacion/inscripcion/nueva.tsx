@@ -47,7 +47,9 @@ export default function NuevaInscripcion() {
   const [apoderadoContacto, setApoderadoContacto] = useState("");
   const [apoderadoTipoContacto, setApoderadoTipoContacto] = useState<"telefono" | "otro">("telefono");
 
-  const [consentimientoAceptado, setConsentimientoAceptado] = useState<{ id: string; apoderadoId: string; textoId: string } | null>(null);
+  // El consentimiento lo firma este apoderado: el servidor exige que ambos ids sean el mismo, así que se genera una vez por inscripción.
+  const [apoderadoId, setApoderadoId] = useState(() => Crypto.randomUUID());
+  const [consentimientoAceptado, setConsentimientoAceptado] = useState<{ id: string; textoId: string } | null>(null);
 
   const [grupoSeleccionado, setGrupoSeleccionado] = useState<GrupoSeleccionado | null>(null);
 
@@ -97,7 +99,6 @@ export default function NuevaInscripcion() {
     setError(null);
 
     try {
-      const apoderadoId = Crypto.randomUUID();
       const cuentaId = Crypto.randomUUID();
       const credencialId = Crypto.randomUUID();
 
@@ -129,7 +130,7 @@ export default function NuevaInscripcion() {
         asignacionId: Crypto.randomUUID(),
         consentimiento: {
           id: consentimientoAceptado.id,
-          apoderadoId: consentimientoAceptado.apoderadoId,
+          apoderadoId,
           textoId: consentimientoAceptado.textoId,
           canal: "presencial",
         },
@@ -200,6 +201,7 @@ export default function NuevaInscripcion() {
     setApoderadoContacto("");
     setApoderadoTipoContacto("telefono");
     setConsentimientoAceptado(null);
+    setApoderadoId(Crypto.randomUUID());
     setGrupoSeleccionado(null);
     setPaso(1);
   };
@@ -301,7 +303,6 @@ export default function NuevaInscripcion() {
                 alAceptar={(texto) => {
                   setConsentimientoAceptado({
                     id: texto.id,
-                    apoderadoId: Crypto.randomUUID(),
                     textoId: texto.id,
                   });
                 }}
