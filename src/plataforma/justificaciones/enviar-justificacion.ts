@@ -3,12 +3,14 @@ import * as Crypto from "expo-crypto";
 import { File } from "expo-file-system";
 import { Platform } from "react-native";
 
+import { mensajeDeError, MENSAJE_SIN_ENVIO, tipoDeError } from "@/plataforma/api/errores";
 import type { ClienteJustificaciones, RespuestaLote } from "@/lib/justificaciones/cliente-justificaciones";
 import type { AusenciaRef, Causa } from "@/lib/justificaciones/tipos";
 
 import { archivosExpo, comprimirFoto, ErrorCompresion, type ArchivosTemporales, type FotoComprimida, type ImagenLocal, type Manipulador } from "./comprimir-foto";
 
-export const MENSAJE_SIN_ENVIO = "No se envió. Sin conexión: vuelve a intentarlo cuando tengas señal.";
+export { MENSAJE_SIN_ENVIO };
+export const MENSAJE_FALLO_SUBIDA = "No se envió. No pudimos subir la foto: toma otra e inténtalo de nuevo.";
 export const MENSAJE_FOTO_PESADA = "No se envió. La foto pesa demasiado: toma otra más cerca del comprobante.";
 
 export class ErrorEnvio extends Error {
@@ -42,7 +44,7 @@ export const subirConFetch: Subidor = async (url, foto) => {
   // En el celular el Blob de React Native no viaja como cuerpo del fetch de Expo: llegaban 14 bytes y el servidor rechazaba la foto.
   const cuerpo = Platform.OS === "web" ? await (await fetch(foto.uri)).blob() : new Uint8Array(await new File(foto.uri).arrayBuffer());
   const respuesta = await fetch(url, { method: "PUT", body: cuerpo, headers: { "x-ms-blob-type": "BlockBlob", "content-type": "image/jpeg" } });
-  if (!respuesta.ok) throw new ErrorEnvio(`subida_${respuesta.status}`, MENSAJE_SIN_ENVIO);
+  if (!respuesta.ok) throw new ErrorEnvio(`subida_${respuesta.status}`, MENSAJE_FALLO_SUBIDA);
 };
 
 export type DependenciasEnvio = {
@@ -81,7 +83,10 @@ export async function enviarJustificacion(entrada: EntradaEnvio, dependencias: D
         await subir(archivo.url, comprimidas[archivo.orden - 1]);
       } catch (fallo) {
         // En un reintento la foto pudo subirse antes: la SAS solo crea, y el servidor verifica cada blob al crear el lote.
-        if (entrada.borrador.intentos === 0) throw fallo;
+        if (entrada.borrador.intentos === 0) {
+          // Sin red se conserva su causa; cualquier otro fallo al subir es un fallo de subida, no de conexión.
+          throw fallo instanceof ErrorEnvio || tipoDeError(fallo) === "sin_red" ? fallo : new ErrorEnvio("subida_fallida", MENSAJE_FALLO_SUBIDA);
+        }
       }
     }
     const lote = await cliente.crearLote({
@@ -96,7 +101,7 @@ export async function enviarJustificacion(entrada: EntradaEnvio, dependencias: D
     if (fallo instanceof ErrorEnvio) throw Object.assign(fallo, { borrador });
     if (fallo instanceof ErrorCompresion) throw Object.assign(new ErrorEnvio("foto_muy_pesada", MENSAJE_FOTO_PESADA), { borrador });
     const codigo = fallo && typeof fallo === "object" && "codigo" in fallo ? String((fallo as { codigo: unknown }).codigo) : "envio_fallido";
-    throw Object.assign(new ErrorEnvio(codigo, MENSAJE_SIN_ENVIO), { borrador });
+    throw Object.assign(new ErrorEnvio(codigo, mensajeDeError(fallo, "envio")), { borrador });
   } finally {
     for (const uri of temporales) await archivos.borrar(uri);
   }

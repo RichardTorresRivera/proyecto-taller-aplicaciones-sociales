@@ -131,7 +131,7 @@ test("RF-204: el perfil nunca muestra imágenes ni el número de documento, solo
 });
 
 test("RF-201: si el perfil no carga muestra el error y permite reintentar", async () => {
-  montar(() => <PerfilCatequizando id="n2" />, { "GET /catequizandos/n2/perfil": new Error("sin red") });
+  montar(() => <PerfilCatequizando id="n2" />, { "GET /catequizandos/n2/perfil": new TypeError("Network request failed") });
   expect(await screen.findByText("No pudimos consultar el servidor. Revisa tu conexión.")).toBeTruthy();
   expect(screen.getByText("Reintentar")).toBeTruthy();
 });

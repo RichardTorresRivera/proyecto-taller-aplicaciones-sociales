@@ -71,7 +71,7 @@ test("RF-707: nunca muestra salud ni documentos del niño", async () => {
 });
 
 test("RNF-704: sin red muestra el error y permite reintentar", async () => {
-  const cliente = montar({ "GET /riesgo": new Error("sin red") });
+  const cliente = montar({ "GET /riesgo": new TypeError("Network request failed") });
   expect(await screen.findByText("No pudimos consultar el servidor. Revisa tu conexión.")).toBeTruthy();
   fireEvent.press(screen.getByText("Reintentar"));
   expect(await screen.findAllByText("No pudimos consultar el servidor. Revisa tu conexión.")).not.toHaveLength(0);

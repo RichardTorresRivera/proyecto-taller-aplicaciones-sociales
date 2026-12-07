@@ -4,7 +4,7 @@ import { Platform } from "react-native";
 import type { ClienteJustificaciones } from "@/lib/justificaciones/cliente-justificaciones";
 import type { AusenciaRef } from "@/lib/justificaciones/tipos";
 import { archivosExpo, type ArchivosTemporales, type Manipulador } from "@/plataforma/justificaciones/comprimir-foto";
-import { crearBorrador, enviarJustificacion, ErrorEnvio, MENSAJE_SIN_ENVIO, subirConFetch } from "@/plataforma/justificaciones/enviar-justificacion";
+import { crearBorrador, enviarJustificacion, ErrorEnvio, MENSAJE_FALLO_SUBIDA, MENSAJE_SIN_ENVIO, subirConFetch } from "@/plataforma/justificaciones/enviar-justificacion";
 
 jest.mock("expo-image-manipulator", () => ({ ImageManipulator: { manipulate: jest.fn() }, SaveFormat: { JPEG: "jpeg" } }));
 // Bytes de un JPEG: la subida debe mandar el contenido del archivo, no un Blob que el fetch de Expo no serializa.
@@ -76,10 +76,40 @@ test("RNF-404: sin conexión avisa y borra los temporales sin escribir en almace
 
 test("RNF-404: un fallo de subida muestra el mismo aviso y no deja cola", async () => {
   const d = preparar();
-  d.subir.mockRejectedValueOnce(new ErrorEnvio("subida_403", MENSAJE_SIN_ENVIO));
-  await expect(enviarJustificacion({ borrador: crearBorrador(generarId), causa: "salud_nino", ausencias, fotos }, { ...d, generarId })).rejects.toMatchObject({ mensajeVisible: MENSAJE_SIN_ENVIO });
+  d.subir.mockRejectedValueOnce(new ErrorEnvio("subida_403", MENSAJE_FALLO_SUBIDA));
+  await expect(enviarJustificacion({ borrador: crearBorrador(generarId), causa: "salud_nino", ausencias, fotos }, { ...d, generarId })).rejects.toMatchObject({ mensajeVisible: MENSAJE_FALLO_SUBIDA });
   expect(d.cliente.crearLote).not.toHaveBeenCalled();
   expect(d.borradas).toEqual(["file:///cache/original.jpg", "file:///cache/comprimida-1.jpg"]);
+});
+
+test("RNF-404: un fallo inesperado al subir no se presenta como falta de conexión", async () => {
+  const d = preparar();
+  d.subir.mockRejectedValueOnce(new Error("archivo ilegible"));
+  const fallo = await enviarJustificacion({ borrador: crearBorrador(generarId), causa: "salud_nino", ausencias, fotos }, { ...d, generarId }).catch(e => e as ErrorEnvio);
+  expect(fallo).toMatchObject({ codigo: "subida_fallida", mensajeVisible: MENSAJE_FALLO_SUBIDA });
+});
+
+test("RNF-404: sin red durante la subida sí se avisa como sin conexión", async () => {
+  const d = preparar();
+  d.subir.mockRejectedValueOnce(new TypeError("Network request failed"));
+  await expect(enviarJustificacion({ borrador: crearBorrador(generarId), causa: "salud_nino", ausencias, fotos }, { ...d, generarId })).rejects.toMatchObject({ mensajeVisible: MENSAJE_SIN_ENVIO });
+});
+
+test.each([
+  [403, "fuera_de_alcance", /Tu rol no puede justificar/],
+  [409, "ciclo_no_abierto", /ciclo abierto/],
+  [400, "no_justificable", /ya no se puede justificar/],
+  [400, "evidencia_invalida", /foto no llegó completa/],
+  [429, "limite_excedido", /muchos intentos/],
+])("RNF-404: el rechazo %i %s del servidor muestra su mensaje y no \"Sin conexión\"", async (estado, codigo, esperado) => {
+  const d = preparar();
+  d.cliente.crearLote.mockRejectedValueOnce(Object.assign(new Error(codigo), { estado, codigo }));
+  const fallo = (await enviarJustificacion({ borrador: crearBorrador(generarId), causa: "salud_nino", ausencias, fotos }, { ...d, generarId }).catch(e => e)) as ErrorEnvio;
+  expect(fallo).toBeInstanceOf(ErrorEnvio);
+  expect(fallo.codigo).toBe(codigo);
+  expect(fallo.mensajeVisible).toMatch(esperado);
+  expect(fallo.mensajeVisible).not.toMatch(/Sin conexión/);
+  expect(d.borradas).toContain("file:///cache/original.jpg");
 });
 
 test("RNF-404: en web revoca las URL de objeto", async () => {

@@ -1,0 +1,20 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-06",
+  "agente": "Claude Code",
+  "modelo": "claude-sonnet-5-5",
+  "comprobaciones": [
+    "jest: src/plataforma, catequizandos-pantallas, riesgo-pantalla, familia-justificar, src/components",
+    "tsc --noEmit (raíz)",
+    "eslint src"
+  ],
+  "resultados": {
+    "tests": "70 tests en verde en las suites afectadas (la corrida completa va al final de la rama)",
+    "typecheck": "Pasa raíz",
+    "lint": "Pasa sin errores"
+  },
+  "tarea": "FIX-DEMO-3",
+  "solicitud": "Distinguir sin red, fuera_de_alcance, ciclo_no_abierto, no_justificable, evidencia_invalida, 429 y fallo de subida en lugar de mostrar siempre Sin conexión",
+  "commitPrevisto": "fix(errores): distinguir la causa real de un fallo en lugar de decir Sin conexión",
+  "criterio": "RNF-404: el aviso de envío dice sin conexión solo si no hay red y explica los demás rechazos; RF-102: un 403 se explica como falta de alcance. Dos tests existentes cambian el doble de 'sin red' de Error genérico a TypeError('Network request failed'), que es lo que lanza fetch sin red."
+}

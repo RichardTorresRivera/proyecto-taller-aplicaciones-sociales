@@ -1,21 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { mensajeDeError } from "./errores";
+
 export type EstadoCarga<T> = {
   datos: T | null;
   error: string | null;
   cargando: boolean;
   recargar: () => void;
 };
-
-function describirError(error: unknown): string {
-  if (error && typeof error === "object" && "codigo" in error) {
-    const codigo = String((error as { codigo: unknown }).codigo);
-    if (codigo === "fuera_de_alcance") return "Tu rol no puede ver esto.";
-    if (codigo === "acceso_denegado") return "Tu sesión ya no sirve. Vuelve a entrar.";
-    if (codigo === "credencial_terminada") return "Tu acceso fue revocado.";
-  }
-  return "No pudimos consultar el servidor. Revisa tu conexión.";
-}
 
 /** Carga datos de la API y permite repetir la consulta. */
 export function useCarga<T>(cargar: () => Promise<T>, activo = true): EstadoCarga<T> {
@@ -35,7 +27,7 @@ export function useCarga<T>(cargar: () => Promise<T>, activo = true): EstadoCarg
         setError(null);
       } catch (fallo) {
         if (!vigente) return;
-        setError(describirError(fallo));
+        setError(mensajeDeError(fallo));
       } finally {
         if (vigente) setCargando(false);
       }
