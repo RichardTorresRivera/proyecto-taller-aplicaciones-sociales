@@ -51,7 +51,9 @@ export default function NuevaInscripcion() {
 
   // El consentimiento lo firma este apoderado: el servidor exige que ambos ids sean el mismo, así que se genera una vez por inscripción.
   const [apoderadoId, setApoderadoId] = useState(() => Crypto.randomUUID());
-  const [consentimientoAceptado, setConsentimientoAceptado] = useState<{ id: string; textoId: string } | null>(null);
+  // Id del registro de consentimiento: uno por inscripción, distinto del texto que se aceptó (varios niños aceptan el mismo texto).
+  const [consentimientoId, setConsentimientoId] = useState(() => Crypto.randomUUID());
+  const [consentimientoAceptado, setConsentimientoAceptado] = useState<{ textoId: string } | null>(null);
 
   const [grupoSeleccionado, setGrupoSeleccionado] = useState<GrupoSeleccionado | null>(null);
 
@@ -137,7 +139,7 @@ export default function NuevaInscripcion() {
         grupoId: grupoSeleccionado.id,
         asignacionId: Crypto.randomUUID(),
         consentimiento: {
-          id: consentimientoAceptado.id,
+          id: consentimientoId,
           apoderadoId,
           textoId: consentimientoAceptado.textoId,
           canal: "presencial",
@@ -217,6 +219,7 @@ export default function NuevaInscripcion() {
     setApoderadoTipoContacto("telefono");
     setConsentimientoAceptado(null);
     setApoderadoId(Crypto.randomUUID());
+    setConsentimientoId(Crypto.randomUUID());
     setGrupoSeleccionado(null);
     setPaso(1);
   };
@@ -316,10 +319,7 @@ export default function NuevaInscripcion() {
               <Text style={[tipografia.encabezado, estilos.tituloPaso]}>Paso 3 de 4: Consentimiento</Text>
               <ComponenteConsentimiento
                 alAceptar={(texto) => {
-                  setConsentimientoAceptado({
-                    id: texto.id,
-                    textoId: texto.id,
-                  });
+                  setConsentimientoAceptado({ textoId: texto.id });
                 }}
               />
               <Boton etiqueta="Atrás" variante="enlace" alPresionar={volverAPaso2} />

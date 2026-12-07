@@ -189,6 +189,29 @@ describe("el apoderado y su consentimiento", () => {
   });
 });
 
+describe("el registro del consentimiento", () => {
+  const exito = { inscripcionId: "inscripcion-1", catequizandoId: "nuevo-1", codigoCarne: "SGC1:nuevo-1:1", enlaces: [] };
+  type Cuerpo = { consentimiento: { id: string; textoId: string } };
+
+  test("RF-106: dos inscripciones seguidas registran consentimientos con id propio, distinto del texto aceptado", async () => {
+    const cliente = montar({ "POST /inscripciones": exito });
+
+    await recorrerHastaInscribir();
+    fireEvent.press(await screen.findByText("Inscribir otro niño"));
+    await recorrerHastaInscribir();
+    await waitFor(() => expect(cliente.llamadas.filter((l) => l.ruta === "/inscripciones")).toHaveLength(2));
+
+    const [primero, segundo] = cliente.llamadas.filter((l) => l.ruta === "/inscripciones").map((l) => l.cuerpo as Cuerpo);
+    expect(primero.consentimiento.textoId).toBe("texto-1");
+    expect(segundo.consentimiento.textoId).toBe("texto-1");
+    expect(primero.consentimiento.id).toBeTruthy();
+    expect(segundo.consentimiento.id).toBeTruthy();
+    expect(segundo.consentimiento.id).not.toBe(primero.consentimiento.id);
+    expect(primero.consentimiento.id).not.toBe(primero.consentimiento.textoId);
+    expect(segundo.consentimiento.id).not.toBe(segundo.consentimiento.textoId);
+  });
+});
+
 describe("duplicado descartado como otro niño", () => {
   const duplicado = () => Object.assign(new Error("posible_duplicado"), { codigo: "posible_duplicado", referencia: "ref-1" });
   const exito = { inscripcionId: "inscripcion-1", catequizandoId: "nuevo-1", codigoCarne: "SGC1:nuevo-1:1", enlaces: [] };

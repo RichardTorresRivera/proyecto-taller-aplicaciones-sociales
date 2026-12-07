@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-07",
+  "agente": "Claude Code",
+  "modelo": "claude-sonnet-5-5",
+  "comprobaciones": ["jest: inscripcion-pantalla (el test nuevo falla con el nueva.tsx anterior, verificado a mano)", "tsc --noEmit (raíz)", "eslint src", "npm run test:app"],
+  "resultados": { "tests": "ver el resumen de la corrida completa al final de la rama", "typecheck": "Pasa raíz y API", "lint": "Pasa sin errores" },
+  "tarea": "FIX-DEMO-16",
+  "solicitud": "El id del registro de consentimiento debe ser un UUID por inscripción, distinto del texto aceptado",
+  "commitPrevisto": "fix(inscripcion): un id propio por cada consentimiento registrado",
+  "criterio": "RF-106: el servidor inserta el consentimiento con ON CONFLICT(id) DO NOTHING; reutilizar el id del texto hacía que los niños siguientes compartieran el mismo registro."
+}
