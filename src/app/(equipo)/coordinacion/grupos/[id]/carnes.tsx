@@ -1,7 +1,7 @@
 import * as Print from "expo-print";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { TarjetaCarne } from "@/components/catequizandos/tarjeta-carne";
 import { Aviso, Boton } from "@/components/ui";
@@ -34,8 +34,8 @@ export default function CarnesDelGrupo({ id: idPropio }: { id?: string }) {
           codigoCarne: carne.codigoCarne,
         }))
       );
-      if (Platform.OS === "web") await Print.printAsync({ html });
-      else await Print.printToFileAsync({ html });
+      // printToFileAsync solo genera un PDF que nadie recibe: printAsync abre el diálogo del sistema para imprimir o guardar.
+      await Print.printAsync({ html });
     } catch {
       setFallo("No pudimos preparar la hoja para imprimir.");
     } finally {

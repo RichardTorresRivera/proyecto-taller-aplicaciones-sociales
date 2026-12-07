@@ -1,0 +1,20 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-06",
+  "agente": "Claude Code",
+  "modelo": "claude-sonnet-5-5",
+  "comprobaciones": [
+    "jest: carnes-grupo (android, ios y web)",
+    "tsc --noEmit (raíz)",
+    "eslint src"
+  ],
+  "resultados": {
+    "tests": "4 tests en verde en carnes-grupo (la corrida completa va al final de la rama)",
+    "typecheck": "Pasa raíz",
+    "lint": "Pasa sin errores"
+  },
+  "tarea": "FIX-DEMO-5",
+  "solicitud": "Imprimir carnés con Print.printAsync en todas las plataformas: en la APK printToFileAsync generaba un PDF que se descartaba",
+  "commitPrevisto": "fix(carnes): imprimir con el dialogo del sistema tambien en la APK",
+  "criterio": "RF-302: la hoja de carnés se imprime o se guarda desde el diálogo del sistema en Android, iOS y web. Verificación física en la APK pendiente."
+}
