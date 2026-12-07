@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import Coordinacion from "@/app/(equipo)/coordinacion";
@@ -84,4 +84,30 @@ test("RF-109: el panel oculta Auditoría a quien no es administración", async (
 
   expect(screen.getByText("Cuentas")).toBeTruthy();
   expect(screen.queryByText("Auditoría")).toBeNull();
+});
+
+test("RF-202: el panel de coordinación lleva a Inscribir niño, que es la pantalla de inscripción", async () => {
+  await montarPanel(["coordinacion"]);
+
+  fireEvent.press(screen.getByText("Inscribir niño"));
+
+  expect(screen.getByText("Inscripción con consentimiento, grupo y carné")).toBeTruthy();
+  expect(router.push).toHaveBeenCalledWith("/coordinacion/inscripcion/nueva");
+});
+
+test("RF-202: Inscribir niño aparece después de Grupos y no se ofrece a quien la API no deja inscribir", async () => {
+  await montarPanel(["administracion"]);
+
+  expect(screen.getByText("Grupos")).toBeTruthy();
+  expect(screen.queryByText("Inscribir niño")).toBeNull();
+});
+
+test("RF-202: la opción Inscribir niño sigue a Grupos en el orden del panel", async () => {
+  await montarPanel(["coordinacion"]);
+
+  const titulos = screen.getAllByRole("button").map((boton) => String(within(boton).getAllByText(/./)[0].props.children));
+  const grupos = titulos.indexOf("Grupos");
+  const inscribir = titulos.indexOf("Inscribir niño");
+  expect(grupos).toBeGreaterThanOrEqual(0);
+  expect(inscribir).toBe(grupos + 1);
 });

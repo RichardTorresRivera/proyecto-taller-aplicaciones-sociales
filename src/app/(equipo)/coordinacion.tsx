@@ -13,6 +13,13 @@ const OPCIONES: { titulo: string; subtitulo: string; ruta: Href; requiere?: Rol 
   { titulo: "Auditoría", subtitulo: "Quién consultó qué", ruta: "/auditoria", requiere: "administracion" },
   { titulo: "Avisos del sistema", subtitulo: "Alertas para la coordinación", ruta: "/avisos-sistema" },
   { titulo: "Grupos", subtitulo: "Grupos del ciclo y conteo de niños", ruta: "/coordinacion/grupos" as Href },
+  // La API solo deja inscribir al rol coordinación (inscripcion:gestionar): a otros roles se les oculta.
+  {
+    titulo: "Inscribir niño",
+    subtitulo: "Inscripción con consentimiento, grupo y carné",
+    ruta: "/coordinacion/inscripcion/nueva" as Href,
+    requiere: "coordinacion",
+  },
   { titulo: "Catequizandos", subtitulo: "Los niños por grupo: perfil, asistencia y documentos", ruta: "/mis-catequizandos" as Href },
   { titulo: "Pasar lista", subtitulo: "Vista del catequista", ruta: "/asistencia" },
   { titulo: "Asistente de catequesis", subtitulo: "Preguntas de doctrina con fuentes públicas", ruta: "/asistente" as Href },

@@ -167,6 +167,12 @@ const SECCIONES: {
         ruta: "/coordinacion/grupos",
         movil: true,
       },
+      {
+        titulo: "Inscribir niño",
+        subtitulo: "Inscripción con consentimiento, grupo y carné",
+        ruta: "/coordinacion/inscripcion/nueva",
+        movil: true,
+      },
       // Perfil, carné individual, carnés del grupo y ficha de cuenta llevan un id: se abren desde su lista o desde "Ver carné", no desde este menú.
       // TODO: volver a listar "Nuevo grupo" (/coordinacion/grupos/nuevo) cuando exista esa pantalla.
     ],

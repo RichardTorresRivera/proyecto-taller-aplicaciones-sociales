@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-07",
+  "agente": "Claude Code",
+  "modelo": "claude-sonnet-5-5",
+  "comprobaciones": ["jest: navegacion-coordinacion (2 de los 3 tests nuevos fallan sin la opción, verificado a mano), rutas-navegacion", "tsc --noEmit (raíz)", "eslint src", "npm run test:app"],
+  "resultados": { "tests": "ver la corrida completa al final de la rama", "typecheck": "Pasa raíz y API", "lint": "Pasa sin errores" },
+  "tarea": "FIX-DEMO-17",
+  "solicitud": "Agregar Inscribir niño al panel de coordinación y al menú de navegación",
+  "commitPrevisto": "feat(coordinacion): agregar Inscribir nino al panel",
+  "criterio": "RF-202: la pantalla de inscripción no tenía entrada en el panel; la API solo deja inscribir al rol coordinación (inscripcion:gestionar), por eso la opción requiere ese rol."
+}
