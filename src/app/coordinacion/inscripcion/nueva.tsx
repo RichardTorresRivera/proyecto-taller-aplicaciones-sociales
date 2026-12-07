@@ -28,6 +28,8 @@ export default function NuevaInscripcion() {
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<RespuestaInscripcion | undefined>(undefined);
   const [duplicadoReferencia, setDuplicadoReferencia] = useState<string | null>(null);
+  // Referencia ya confirmada como "es otro niño": el servidor la exige en el reintento, o vuelve a avisar del duplicado.
+  const [referenciaDescartada, setReferenciaDescartada] = useState<string | null>(null);
   const [yaInscrito, setYaInscrito] = useState<{ catequizandoId: string | null } | null>(null);
 
   const [valoresNino, setValoresNino] = useState<ValoresInscripcionPaso1>({
@@ -54,6 +56,12 @@ export default function NuevaInscripcion() {
   const [grupoSeleccionado, setGrupoSeleccionado] = useState<GrupoSeleccionado | null>(null);
 
   const api = apiCatequizandos;
+
+  // La confirmación vale para estos datos del niño: si cambian, el servidor la rechazaría.
+  const cambiarValoresNino = (valores: ValoresInscripcionPaso1) => {
+    setReferenciaDescartada(null);
+    setValoresNino(valores);
+  };
 
   const validarPaso1 = useCallback(() => {
     const resultado = validarInscripcion(
@@ -142,7 +150,7 @@ export default function NuevaInscripcion() {
           { id: Crypto.randomUUID(), tipo: "ficha_compromiso" },
         ],
         edadFueraRangoConfirmada,
-        referenciaDuplicado: duplicadoReferencia ?? undefined,
+        referenciaDuplicado: referenciaDescartada ?? undefined,
       });
 
       const respuesta: RespuestaInscripcion = await api.inscribir(datos);
@@ -152,10 +160,15 @@ export default function NuevaInscripcion() {
     } catch (err: any) {
       setCargando(false);
       if (err.codigo === "posible_duplicado") {
+        setReferenciaDescartada(null);
         setDuplicadoReferencia(err.referencia || "");
         setError("Posible duplicado: ¿es el mismo niño?");
       } else if (err.codigo === "sin_consentimiento") {
         setError("El consentimiento es obligatorio");
+      } else if (err.codigo === "fuera_de_alcance" && referenciaDescartada) {
+        // La referencia vence a los 15 minutos o no corresponde a estos datos: se vuelve a preguntar en el siguiente intento.
+        setReferenciaDescartada(null);
+        setError("La confirmación del duplicado venció. Vuelve a intentar la inscripción.");
       } else if (err.codigo === "edad_fuera_de_rango_sin_confirmar") {
         setError("La edad está fuera del rango y no está confirmada");
       } else {
@@ -177,6 +190,7 @@ export default function NuevaInscripcion() {
         setYaInscrito({ catequizandoId: typeof existente === "string" && existente ? existente : null });
         setPaso(5);
       } else {
+        setReferenciaDescartada(respuesta?.referencia ?? duplicadoReferencia);
         setError("Se canceló el duplicado. Puedes continuar con un perfil nuevo.");
       }
     } catch {
@@ -191,6 +205,7 @@ export default function NuevaInscripcion() {
     setYaInscrito(null);
     setError(null);
     setDuplicadoReferencia(null);
+    setReferenciaDescartada(null);
     setValoresNino({ nombres: "", apellidos: "", fechaNacimiento: "", sexo: null, bautizado: false });
     setErroresNino([]);
     setAdvertenciasNino([]);
@@ -227,7 +242,7 @@ export default function NuevaInscripcion() {
               <Text style={[tipografia.encabezado, estilos.tituloPaso]}>Paso 1 de 4: Datos del niño</Text>
               <FormularioInscripcion
                 valores={valoresNino}
-                setValores={setValoresNino}
+                setValores={cambiarValoresNino}
                 errores={erroresNino}
                 advertencias={advertenciasNino}
               />

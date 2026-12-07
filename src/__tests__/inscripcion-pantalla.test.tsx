@@ -188,3 +188,89 @@ describe("el apoderado y su consentimiento", () => {
     expect(segundo.apoderados[0].apoderado.id).not.toBe(primero.apoderados[0].apoderado.id);
   });
 });
+
+describe("duplicado descartado como otro niño", () => {
+  const duplicado = () => Object.assign(new Error("posible_duplicado"), { codigo: "posible_duplicado", referencia: "ref-1" });
+  const exito = { inscripcionId: "inscripcion-1", catequizandoId: "nuevo-1", codigoCarne: "SGC1:nuevo-1:1", enlaces: [] };
+
+  /** Las respuestas de POST /inscripciones se consumen en orden: el reintento no es igual al primer intento. */
+  function montarSecuencial(inscripciones: unknown[], confirmacion: unknown) {
+    const llamadas: { ruta: string; cuerpo?: unknown }[] = [];
+    const cliente = {
+      solicitar: async (_metodo: string, ruta: string, cuerpo?: unknown) => {
+        llamadas.push({ ruta, cuerpo });
+        if (ruta === "/inscripciones") {
+          const respuesta = inscripciones.shift();
+          if (respuesta instanceof Error) throw respuesta;
+          return respuesta;
+        }
+        if (ruta === "/inscripciones/duplicados/confirmar") return confirmacion;
+        throw new Error(`sin respuesta para ${ruta}`);
+      },
+    };
+    render(
+      <ProveedorSesion cargar={async () => ({ tipo: "equipo", contexto })} cliente={cliente as never}>
+        <NuevaInscripcion />
+      </ProveedorSesion>
+    );
+    const inscribir = () => llamadas.filter((l) => l.ruta === "/inscripciones").map((l) => l.cuerpo as { referenciaDuplicado?: string });
+    return { inscribir };
+  }
+
+  test("RF-202: tras No, es otro niño el reintento viaja con la referencia confirmada y se inscribe", async () => {
+    const { inscribir } = montarSecuencial([duplicado(), exito], { referencia: "ref-1", duplicadoDescartado: true });
+
+    await recorrerHastaInscribir();
+    expect(inscribir()[0].referenciaDuplicado).toBeUndefined();
+    fireEvent.press(await screen.findByText("No, es otro niño"));
+    expect(await screen.findByText("Se canceló el duplicado. Puedes continuar con un perfil nuevo.")).toBeTruthy();
+
+    fireEvent.press(screen.getByText("Inscribir"));
+
+    expect(await screen.findByText("Inscripción completada")).toBeTruthy();
+    expect(inscribir()).toHaveLength(2);
+    expect(inscribir()[1].referenciaDuplicado).toBe("ref-1");
+    expect(screen.queryByText("Sí, es el mismo")).toBeNull();
+  });
+
+  test("RF-202: si la respuesta no repite la referencia se usa la que se confirmó", async () => {
+    const { inscribir } = montarSecuencial([duplicado(), exito], {});
+
+    await recorrerHastaInscribir();
+    fireEvent.press(await screen.findByText("No, es otro niño"));
+    fireEvent.press(await screen.findByText("Inscribir"));
+
+    await screen.findByText("Inscripción completada");
+    expect(inscribir()[1].referenciaDuplicado).toBe("ref-1");
+  });
+
+  test("RF-202: si se cambian los datos del niño la referencia ya no corresponde y no se envía", async () => {
+    const { inscribir } = montarSecuencial([duplicado(), exito], { referencia: "ref-1", duplicadoDescartado: true });
+
+    await recorrerHastaInscribir();
+    fireEvent.press(await screen.findByText("No, es otro niño"));
+    for (let i = 0; i < 3; i++) fireEvent.press(await screen.findByText("Atrás"));
+    fireEvent.press(await screen.findByText("Llenar niño"));
+    fireEvent.press(screen.getByText("Siguiente: Apoderado"));
+    fireEvent.press(await screen.findByText("Siguiente: Consentimiento"));
+    fireEvent.press(await screen.findByText("Siguiente: Grupo"));
+    fireEvent.press(await screen.findByText("Inscribir"));
+
+    await screen.findByText("Inscripción completada");
+    expect(inscribir()[1].referenciaDuplicado).toBeUndefined();
+  });
+
+  test("RF-202: si la referencia venció (fuera_de_alcance) se avisa y el siguiente intento ya no la manda", async () => {
+    const vencida = Object.assign(new Error("fuera_de_alcance"), { codigo: "fuera_de_alcance", estado: 403 });
+    const { inscribir } = montarSecuencial([duplicado(), vencida, exito], { referencia: "ref-1", duplicadoDescartado: true });
+
+    await recorrerHastaInscribir();
+    fireEvent.press(await screen.findByText("No, es otro niño"));
+    fireEvent.press(await screen.findByText("Inscribir"));
+    expect(await screen.findByText("La confirmación del duplicado venció. Vuelve a intentar la inscripción.")).toBeTruthy();
+
+    fireEvent.press(screen.getByText("Inscribir"));
+    await screen.findByText("Inscripción completada");
+    expect(inscribir().map((c) => c.referenciaDuplicado)).toEqual([undefined, "ref-1", undefined]);
+  });
+});

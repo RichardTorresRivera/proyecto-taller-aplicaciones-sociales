@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-07",
+  "agente": "Claude Code",
+  "modelo": "claude-sonnet-5-5",
+  "comprobaciones": ["jest: inscripcion-pantalla (3 de los 4 tests nuevos fallan con el nueva.tsx anterior, verificado a mano)", "tsc --noEmit (raíz)", "eslint src"],
+  "resultados": { "tests": "10 tests en verde en inscripcion-pantalla (la corrida completa va al final)", "typecheck": "Pasa raíz", "lint": "Pasa sin errores" },
+  "tarea": "FIX-DEMO-14",
+  "solicitud": "Tras No, es otro niño, el reintento debe llevar la referenciaDuplicado para que no vuelva a salir posible_duplicado",
+  "commitPrevisto": "fix(inscripcion): reenviar la referencia del duplicado descartado",
+  "criterio": "RF-202: el contrato devuelve { referencia, duplicadoDescartado } al confirmar es_el_mismo=false y /inscripciones exige esa referencia en el reintento; el cliente la ponía en null."
+}
