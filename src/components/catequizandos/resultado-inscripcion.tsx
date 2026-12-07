@@ -19,6 +19,8 @@ export function ResultadoInscripcion({ respuesta, alVerCarne, alInscribirOtro }:
   // El servidor solo devuelve el enlace de una cuenta de familia recién creada.
   const enlaces = (respuesta?.enlaces ?? []).filter((enlace) => Boolean(enlace.url));
   const [guardados, setGuardados] = useState<ReadonlySet<string>>(new Set());
+  // Solo "Copiar" con éxito o "Ya lo guardé" cuentan: abrir Compartir no dice si el mensaje salió.
+  const marcarGuardado = (apoderadoId: string) => setGuardados((actuales) => new Set(actuales).add(apoderadoId));
   const sinGuardar = enlaces.some((enlace) => !guardados.has(enlace.apoderadoId));
 
   const inscribirOtro = () => {
@@ -47,7 +49,9 @@ export function ResultadoInscripcion({ respuesta, alVerCarne, alInscribirOtro }:
         <EnlaceGenerado
           key={enlace.apoderadoId}
           url={enlace.url}
-          alGuardar={() => setGuardados((actuales) => new Set(actuales).add(enlace.apoderadoId))}
+          guardado={guardados.has(enlace.apoderadoId)}
+          alGuardar={() => marcarGuardado(enlace.apoderadoId)}
+          alCerrar={() => marcarGuardado(enlace.apoderadoId)}
           titulo={enlaces.length > 1 ? `Enlace de la familia ${indice + 1}` : "Enlace de la familia"}
         />
       ))}

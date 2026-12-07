@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-07",
+  "agente": "Claude Code",
+  "modelo": "claude-sonnet-5-5",
+  "comprobaciones": ["jest: resultado-inscripcion, cuenta-enlace", "tsc --noEmit (raíz)", "eslint sobre los archivos tocados"],
+  "resultados": { "tests": "21 tests en verde en las suites afectadas (la corrida completa va al final)", "typecheck": "Pasa raíz", "lint": "Pasa sin errores" },
+  "tarea": "FIX-DEMO-10",
+  "solicitud": "Abrir o cancelar Compartir no debe contar como enlace guardado; solo Ya lo guardé o Copiar con éxito",
+  "commitPrevisto": "fix(inscripcion): solo Copiar o Ya lo guarde marcan el enlace como guardado",
+  "criterio": "RF-110: el enlace de familia no se vuelve a mostrar; en Android cancelar la hoja devuelve dismissedAction y compartir no prueba que el mensaje salió."
+}

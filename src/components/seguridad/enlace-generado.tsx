@@ -9,10 +9,12 @@ export type PropiedadesEnlaceGenerado = {
   url: string;
   /** Quien recibe el enlace, para titular el aviso cuando hay varios. */
   titulo?: string;
-  /** Se llama cuando la persona confirma que ya guardó el enlace. */
+  /** Se llama al pulsar "Ya lo guardé": la persona confirma que tiene el enlace. */
   alCerrar?: () => void;
-  /** Se llama cuando el enlace salió de la pantalla: se copió o la hoja del sistema lo compartió. */
+  /** Se llama solo cuando el enlace se copió con éxito. Abrir Compartir no cuenta: no se sabe si se envió. */
   alGuardar?: () => void;
+  /** El enlace ya está a salvo: se oculta "Ya lo guardé" y se indica. */
+  guardado?: boolean;
 };
 
 /** react-native-web rechaza `Share.share` cuando el navegador no tiene Web Share (Firefox de escritorio, por ejemplo). */
@@ -27,7 +29,7 @@ function webSinCompartir(): boolean {
  * emitir otro termina el anterior, así que compartir nunca es el único camino:
  * si la hoja del sistema falla o se cancela, el enlace sigue a la vista.
  */
-export function EnlaceGenerado({ url, titulo = "Enlace generado", alCerrar, alGuardar }: PropiedadesEnlaceGenerado) {
+export function EnlaceGenerado({ url, titulo = "Enlace generado", alCerrar, alGuardar, guardado = false }: PropiedadesEnlaceGenerado) {
   const [nota, setNota] = useState<string | null>(null);
 
   const copiar = async (avisoExito = "Enlace copiado.") => {
@@ -47,8 +49,7 @@ export function EnlaceGenerado({ url, titulo = "Enlace generado", alCerrar, alGu
       return;
     }
     try {
-      const resultado = await Share.share({ message: url, title: "Tu enlace de SIGECAT" });
-      if (resultado.action === Share.sharedAction) alGuardar?.();
+      await Share.share({ message: url, title: "Tu enlace de SIGECAT" });
     } catch (fallo) {
       // Cerrar la hoja del navegador sin elegir nada es un AbortError: es cancelar, no fallar.
       if ((fallo as { name?: string } | null)?.name === "AbortError") return;
@@ -70,7 +71,8 @@ export function EnlaceGenerado({ url, titulo = "Enlace generado", alCerrar, alGu
         <Boton etiqueta="Compartir" alPresionar={() => void compartir()} />
       </View>
       {nota ? <Text style={[tipografia.nota, estilos.nota]}>{nota}</Text> : null}
-      {alCerrar ? <Boton etiqueta="Ya lo guardé" variante="enlace" alPresionar={alCerrar} /> : null}
+      {guardado ? <Text style={[tipografia.nota, estilos.nota]}>Enlace guardado.</Text> : null}
+      {alCerrar && !guardado ? <Boton etiqueta="Ya lo guardé" variante="enlace" alPresionar={alCerrar} /> : null}
     </Tarjeta>
   );
 }
