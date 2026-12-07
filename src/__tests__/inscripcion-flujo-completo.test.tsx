@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { router } from "expo-router";
 
 import NuevaInscripcion from "@/app/coordinacion/inscripcion/nueva";
 import type { ContextoAcceso } from "@/lib/seguridad/contexto-acceso";
@@ -43,14 +44,18 @@ const EXITO = {
 type Llamada = { metodo: string; ruta: string; cuerpo?: unknown };
 
 /** La API simulada: responde por ruta y deja constancia de lo que recibió. */
-function montar() {
+function montar({ sugerenciasFallan = 0 }: { sugerenciasFallan?: number } = {}) {
   const llamadas: Llamada[] = [];
+  let fallosPendientes = sugerenciasFallan;
   const cliente = {
     solicitar: async (metodo: string, ruta: string, cuerpo?: unknown) => {
       llamadas.push({ metodo, ruta, cuerpo });
       if (ruta === "/ciclos/abierto") return CICLO;
       if (ruta === "/consentimientos/texto-vigente") return TEXTO;
-      if (ruta === "/grupos/sugerencias") return { grupos: [GRUPO] };
+      if (ruta === "/grupos/sugerencias") {
+        if (fallosPendientes-- > 0) throw new TypeError("Network request failed");
+        return { grupos: [GRUPO] };
+      }
       if (ruta === "/inscripciones") return EXITO;
       throw new Error(`sin respuesta para ${metodo} ${ruta}`);
     },
@@ -70,7 +75,47 @@ async function llenarNino(fecha: string) {
   fireEvent.press(screen.getByText("Femenino"));
 }
 
+async function llenarApoderadoYAceptarConsentimiento() {
+  fireEvent.changeText(await screen.findByLabelText("Nombres del apoderado"), "Rosa");
+  fireEvent.changeText(screen.getByLabelText("Apellidos del apoderado"), "Ríos");
+  fireEvent.changeText(screen.getByLabelText("Teléfono o contacto"), "999888777");
+  fireEvent.press(screen.getByText("Siguiente: Consentimiento"));
+  expect(await screen.findByText("Versión v1")).toBeTruthy();
+  fireEvent.press(screen.getByText("El apoderado acepta"));
+  fireEvent.press(screen.getByText("Siguiente: Grupo"));
+}
+
 afterEach(() => jest.clearAllMocks());
+
+test("RF-202: recorre los 5 pasos con la validación real y llega a Ver carné", async () => {
+  const api = montar();
+
+  expect(await screen.findByText("Paso 1 de 4: Datos del niño")).toBeTruthy();
+  await llenarNino("20170501");
+  expect(await screen.findByText("Edad al inicio del ciclo: 8 años")).toBeTruthy();
+  fireEvent.press(screen.getByText("Siguiente: Apoderado"));
+
+  expect(await screen.findByText("Paso 2 de 4: Apoderado")).toBeTruthy();
+  await llenarApoderadoYAceptarConsentimiento();
+
+  expect(await screen.findByText("Paso 4 de 4: Grupo sugerido")).toBeTruthy();
+  expect(api.de("/grupos/sugerencias")[0].cuerpo).toEqual({ fechaNacimiento: "2017-05-01", sexo: "femenino" });
+  fireEvent.press(await screen.findByText("Seleccionar"));
+  fireEvent.press(screen.getByText("Inscribir"));
+
+  expect(await screen.findByText("Inscripción completada")).toBeTruthy();
+  expect(screen.getByText("https://sigecat.app/acceso/familia#t=token")).toBeTruthy();
+  fireEvent.press(screen.getByText("Ver carné"));
+  expect(router.push).toHaveBeenCalledWith("/catequizandos/nuevo-1/carne");
+
+  const [{ cuerpo }] = api.de("/inscripciones");
+  expect(cuerpo).toMatchObject({
+    grupoId: "grupo-1",
+    nino: { nombres: "Ana", apellidos: "Ríos", fechaNacimiento: "2017-05-01", sexo: "femenino", bautizado: false },
+    consentimiento: { textoId: "texto-1", canal: "presencial" },
+    edadFueraRangoConfirmada: false,
+  });
+});
 
 test("RF-202: con campos vacíos el paso 1 avisa y, al completarlos, el botón vuelve a funcionar", async () => {
   montar();
@@ -84,6 +129,25 @@ test("RF-202: con campos vacíos el paso 1 avisa y, al completarlos, el botón v
   fireEvent.press(screen.getByText("Siguiente: Apoderado"));
 
   expect(await screen.findByText("Paso 2 de 4: Apoderado")).toBeTruthy();
+});
+
+test("RF-202: con una edad fuera de 8 a 13 hay que confirmarla antes de pasar al apoderado", async () => {
+  const api = montar();
+
+  await llenarNino("2010-01-15");
+  fireEvent.press(screen.getByText("Siguiente: Apoderado"));
+  expect(await screen.findByText("Confirmar edad fuera de rango")).toBeTruthy();
+  expect(screen.getByText("Paso 1 de 4: Datos del niño")).toBeTruthy();
+
+  fireEvent.press(screen.getByText("Confirmar edad fuera de rango"));
+  fireEvent.press(screen.getByText("Siguiente: Apoderado"));
+  expect(await screen.findByText("Paso 2 de 4: Apoderado")).toBeTruthy();
+
+  await llenarApoderadoYAceptarConsentimiento();
+  fireEvent.press(await screen.findByText("Seleccionar"));
+  fireEvent.press(screen.getByText("Inscribir"));
+  await screen.findByText("Inscripción completada");
+  expect(api.de("/inscripciones")[0].cuerpo).toMatchObject({ edadFueraRangoConfirmada: true });
 });
 
 test("RF-202: el paso del apoderado exige sus propios datos y no el consentimiento ni el grupo", async () => {
@@ -100,4 +164,20 @@ test("RF-202: el paso del apoderado exige sus propios datos y no el consentimien
   expect(screen.getByRole("button", { name: "Siguiente: Consentimiento" }).props.accessibilityState?.disabled).toBeFalsy();
   fireEvent.press(screen.getByText("Siguiente: Consentimiento"));
   expect(await screen.findByText("Paso 3 de 4: Consentimiento")).toBeTruthy();
+});
+
+test("RF-202: si no cargan los grupos el paso 4 lo dice, no deja inscribir y permite reintentar", async () => {
+  const api = montar({ sugerenciasFallan: 1 });
+
+  await llenarNino("2017-05-01");
+  fireEvent.press(screen.getByText("Siguiente: Apoderado"));
+  await llenarApoderadoYAceptarConsentimiento();
+
+  expect(await screen.findByText("No pudimos consultar el servidor. Revisa tu conexión.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Inscribir" }).props.accessibilityState?.disabled).toBe(true);
+
+  fireEvent.press(screen.getByText("Reintentar"));
+  fireEvent.press(await screen.findByText("Seleccionar"));
+  expect(screen.getByRole("button", { name: "Inscribir" }).props.accessibilityState?.disabled).toBeFalsy();
+  expect(api.de("/grupos/sugerencias")).toHaveLength(2);
 });

@@ -62,10 +62,11 @@ const contexto: ContextoAcceso = {
 };
 
 const URL_FAMILIA = "https://sigecat.app/acceso/familia#t=token";
+const SUGERENCIAS = { grupos: [{ id: "grupo-1", nombre: "Grupo A", edadMinima: 8, edadMaxima: 10, modalidad: "presencial", total: 12, sinCatequista: false }] };
 const CICLO = { ciclo: { id: "ciclo-1", nombre: "Ciclo 2026", fechaInicio: "2026-03-01", fechaFin: "2026-12-31", estado: "abierto" } };
 
 function montar(respuestas: Record<string, unknown>) {
-  const cliente = crearClienteFalso({ "GET /ciclos/abierto": CICLO, ...respuestas });
+  const cliente = crearClienteFalso({ "GET /ciclos/abierto": CICLO, "POST /grupos/sugerencias": SUGERENCIAS, ...respuestas });
   render(
     <ProveedorSesion cargar={async () => ({ tipo: "equipo", contexto })} cliente={cliente}>
       <NuevaInscripcion />
@@ -242,6 +243,7 @@ describe("duplicado descartado como otro niño", () => {
           return respuesta;
         }
         if (ruta === "/ciclos/abierto") return CICLO;
+        if (ruta === "/grupos/sugerencias") return SUGERENCIAS;
         if (ruta === "/inscripciones/duplicados/confirmar") return confirmacion;
         throw new Error(`sin respuesta para ${ruta}`);
       },
@@ -292,6 +294,9 @@ describe("duplicado descartado como otro niño", () => {
     fireEvent.press(screen.getByText("Siguiente: Apoderado"));
     fireEvent.press(await screen.findByText("Siguiente: Consentimiento"));
     fireEvent.press(await screen.findByText("Siguiente: Grupo"));
+    // Cambiar los datos descarta el grupo elegido: se eligió entre las sugerencias de la edad anterior.
+    expect(screen.getByRole("button", { name: "Inscribir" }).props.accessibilityState?.disabled).toBe(true);
+    fireEvent.press(await screen.findByText("Elegir grupo"));
     fireEvent.press(await screen.findByText("Inscribir"));
 
     await screen.findByText("Inscripción completada");

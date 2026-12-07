@@ -72,11 +72,24 @@ export default function NuevaInscripcion() {
   // Los avisos y errores del paso 1 se recalculan al volver a pulsar Siguiente; dejarlos aquí bloquearía el botón.
   const cambiarValoresNino = (valores: ValoresInscripcionPaso1) => {
     setReferenciaDescartada(null);
+    setGrupoSeleccionado(null); // el grupo se eligió entre las sugerencias de los datos anteriores
     setErroresNino([]);
     setAdvertenciasNino([]);
     if (valores.fechaNacimiento !== valoresNino.fechaNacimiento) setEdadFueraRangoConfirmada(false);
     setValoresNino(valores);
   };
+
+  // Los grupos sugeridos dependen de la edad y el sexo del niño: se piden al llegar al paso 4.
+  const cargarSugerencias = useCallback(
+    () => apiCatequizandos.sugerirGrupos({ fechaNacimiento: valoresNino.fechaNacimiento, sexo: valoresNino.sexo ?? "" }),
+    [apiCatequizandos, valoresNino.fechaNacimiento, valoresNino.sexo]
+  );
+  const {
+    datos: sugerencias,
+    error: errorSugerencias,
+    cargando: cargandoSugerencias,
+    recargar: recargarSugerencias,
+  } = useCarga(cargarSugerencias, paso === 4 && !!valoresNino.sexo);
 
   const evaluar = useCallback(() =>
     validarInscripcion(
@@ -362,11 +375,20 @@ export default function NuevaInscripcion() {
           {paso === 4 && (
             <>
               <Text style={[tipografia.encabezado, estilos.tituloPaso]}>Paso 4 de 4: Grupo sugerido</Text>
-              <SelectorGrupoSugerido
-                sugerencias={[]}
-                grupoSeleccionado={grupoSeleccionado}
-                onSeleccionarGrupo={setGrupoSeleccionado}
-              />
+              {cargandoSugerencias ? (
+                <Text style={[tipografia.cuerpo, estilos.texto]}>Buscando los grupos para su edad…</Text>
+              ) : errorSugerencias ? (
+                <>
+                  <Aviso tono="error" mensaje={errorSugerencias} />
+                  <Boton etiqueta="Reintentar" variante="secundario" alPresionar={recargarSugerencias} />
+                </>
+              ) : (
+                <SelectorGrupoSugerido
+                  sugerencias={sugerencias ?? []}
+                  grupoSeleccionado={grupoSeleccionado}
+                  onSeleccionarGrupo={setGrupoSeleccionado}
+                />
+              )}
               <Boton etiqueta="Atrás" variante="enlace" alPresionar={volverAPaso3} />
               <Boton
                 etiqueta="Inscribir"

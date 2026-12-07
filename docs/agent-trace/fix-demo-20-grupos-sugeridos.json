@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-07",
+  "agente": "Claude Code",
+  "modelo": "claude-sonnet-5-5",
+  "comprobaciones": ["jest: inscripcion-flujo-completo (validarInscripcion real, API simulada; los 5 pasos hasta Ver carné; los 4 tests originales fallaban con el código anterior, verificado a mano), inscripcion-pantalla", "tsc --noEmit (raíz)", "eslint src"],
+  "resultados": { "tests": "ver la corrida completa al final de la rama", "typecheck": "Pasa raíz y API", "lint": "Pasa sin errores" },
+  "tarea": "FIX-DEMO-20",
+  "solicitud": "Recorrer los 5 pasos de la inscripción con la validación real hasta Ver carné",
+  "commitPrevisto": "fix(inscripcion): cargar los grupos sugeridos en el paso 4",
+  "criterio": "RF-202: nueva.tsx pasaba sugerencias=[] al selector de grupo, así que el paso 4 nunca ofrecía un grupo y Inscribir quedaba deshabilitado. Ahora pide POST /grupos/sugerencias con la fecha y el sexo del niño."
+}
