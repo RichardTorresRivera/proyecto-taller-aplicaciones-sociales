@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { StyleSheet, Text } from "react-native";
 
 import { Boton, Tarjeta } from "@/components/ui";
 import { EnlaceGenerado } from "@/components/seguridad/enlace-generado";
 import type { RespuestaInscripcion } from "@/lib/catequizandos/contratos";
+import { confirmarAccion } from "@/plataforma/confirmar-accion";
 import { colores, tipografia } from "@/tema";
 
 export type PropiedadesResultadoInscripcion = {
@@ -16,6 +18,21 @@ export type PropiedadesResultadoInscripcion = {
 export function ResultadoInscripcion({ respuesta, alVerCarne, alInscribirOtro }: PropiedadesResultadoInscripcion) {
   // El servidor solo devuelve el enlace de una cuenta de familia recién creada.
   const enlaces = (respuesta?.enlaces ?? []).filter((enlace) => Boolean(enlace.url));
+  const [guardados, setGuardados] = useState<ReadonlySet<string>>(new Set());
+  const sinGuardar = enlaces.some((enlace) => !guardados.has(enlace.apoderadoId));
+
+  const inscribirOtro = () => {
+    if (!sinGuardar) {
+      alInscribirOtro();
+      return;
+    }
+    confirmarAccion({
+      titulo: "¿Ya guardaste el enlace de la familia?",
+      mensaje: "Se perderá: el servidor no lo vuelve a mostrar.",
+      etiquetaConfirmar: "Sí, ya lo guardé",
+      alConfirmar: alInscribirOtro,
+    });
+  };
 
   return (
     <>
@@ -30,11 +47,12 @@ export function ResultadoInscripcion({ respuesta, alVerCarne, alInscribirOtro }:
         <EnlaceGenerado
           key={enlace.apoderadoId}
           url={enlace.url}
+          alGuardar={() => setGuardados((actuales) => new Set(actuales).add(enlace.apoderadoId))}
           titulo={enlaces.length > 1 ? `Enlace de la familia ${indice + 1}` : "Enlace de la familia"}
         />
       ))}
       <Boton etiqueta="Ver carné" alPresionar={alVerCarne} />
-      <Boton etiqueta="Inscribir otro niño" variante="secundario" alPresionar={alInscribirOtro} />
+      <Boton etiqueta="Inscribir otro niño" variante="secundario" alPresionar={inscribirOtro} />
     </>
   );
 }

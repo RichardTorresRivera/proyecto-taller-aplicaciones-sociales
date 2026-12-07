@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import * as Clipboard from "expo-clipboard";
+import { Alert } from "react-native";
 
 import { ResultadoInscripcion } from "@/components/catequizandos/resultado-inscripcion";
 import type { RespuestaInscripcion } from "@/lib/catequizandos/contratos";
@@ -61,11 +62,75 @@ test("RF-110: con varios apoderados cada enlace lleva su propio título", () => 
 test("RF-202: los botones del cierre avisan a la pantalla", () => {
   const alVerCarne = jest.fn();
   const alInscribirOtro = jest.fn();
-  render(<ResultadoInscripcion respuesta={respuesta} alVerCarne={alVerCarne} alInscribirOtro={alInscribirOtro} />);
+  render(<ResultadoInscripcion respuesta={{ ...respuesta, enlaces: [] }} alVerCarne={alVerCarne} alInscribirOtro={alInscribirOtro} />);
 
   fireEvent.press(screen.getByText("Ver carné"));
   fireEvent.press(screen.getByText("Inscribir otro niño"));
 
   expect(alVerCarne).toHaveBeenCalledTimes(1);
   expect(alInscribirOtro).toHaveBeenCalledTimes(1);
+});
+
+describe("Inscribir otro niño con el enlace de la familia sin guardar", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  test("RF-110: pide confirmación y solo continúa si se acepta", () => {
+    const alerta = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const alInscribirOtro = jest.fn();
+    render(<ResultadoInscripcion respuesta={respuesta} alVerCarne={jest.fn()} alInscribirOtro={alInscribirOtro} />);
+
+    fireEvent.press(screen.getByText("Inscribir otro niño"));
+
+    expect(alerta).toHaveBeenCalledTimes(1);
+    expect(alerta.mock.calls[0][0]).toBe("¿Ya guardaste el enlace de la familia?");
+    expect(String(alerta.mock.calls[0][1])).toContain("Se perderá");
+    expect(alInscribirOtro).not.toHaveBeenCalled();
+
+    const botones = alerta.mock.calls[0][2] ?? [];
+    expect(botones.map((boton) => boton.text)).toEqual(["Cancelar", "Sí, ya lo guardé"]);
+    botones[1].onPress?.();
+    expect(alInscribirOtro).toHaveBeenCalledTimes(1);
+  });
+
+  test("RF-110: cancelar la confirmación conserva el enlace a la vista", () => {
+    const alerta = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const alInscribirOtro = jest.fn();
+    render(<ResultadoInscripcion respuesta={respuesta} alVerCarne={jest.fn()} alInscribirOtro={alInscribirOtro} />);
+
+    fireEvent.press(screen.getByText("Inscribir otro niño"));
+    alerta.mock.calls[0][2]?.[0].onPress?.();
+
+    expect(alInscribirOtro).not.toHaveBeenCalled();
+    expect(screen.getByText(URL_FAMILIA)).toBeTruthy();
+  });
+
+  test("RF-110: si ya copió el enlace no vuelve a preguntar", async () => {
+    const alerta = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const alInscribirOtro = jest.fn();
+    render(<ResultadoInscripcion respuesta={respuesta} alVerCarne={jest.fn()} alInscribirOtro={alInscribirOtro} />);
+
+    fireEvent.press(screen.getByText("Copiar"));
+    await screen.findByText("Enlace copiado.");
+    fireEvent.press(screen.getByText("Inscribir otro niño"));
+
+    expect(alerta).not.toHaveBeenCalled();
+    expect(alInscribirOtro).toHaveBeenCalledTimes(1);
+  });
+
+  test("RF-110: con dos enlaces, copiar solo uno sigue pidiendo confirmación", async () => {
+    const alerta = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    render(
+      <ResultadoInscripcion
+        respuesta={{ ...respuesta, enlaces: [respuesta.enlaces[0], { apoderadoId: "apoderado-2", url: `${URL_FAMILIA}2` }] }}
+        alVerCarne={jest.fn()}
+        alInscribirOtro={jest.fn()}
+      />
+    );
+
+    fireEvent.press(screen.getAllByText("Copiar")[0]);
+    await screen.findByText("Enlace copiado.");
+    fireEvent.press(screen.getByText("Inscribir otro niño"));
+
+    expect(alerta).toHaveBeenCalledTimes(1);
+  });
 });

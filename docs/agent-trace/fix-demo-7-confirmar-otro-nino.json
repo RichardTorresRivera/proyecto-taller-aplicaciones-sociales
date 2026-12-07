@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-06",
+  "agente": "Claude Code",
+  "modelo": "claude-sonnet-5-5",
+  "comprobaciones": ["jest: resultado-inscripcion, cuenta-enlace", "tsc --noEmit (raíz)", "eslint src"],
+  "resultados": { "tests": "14 tests en verde en las suites afectadas (la corrida completa va al final)", "typecheck": "Pasa raíz", "lint": "Pasa sin errores" },
+  "tarea": "FIX-DEMO-7",
+  "solicitud": "Pedir confirmación al pulsar Inscribir otro niño si el enlace de la familia no se copió ni compartió",
+  "commitPrevisto": "fix(inscripcion): confirmar antes de descartar el enlace de la familia",
+  "criterio": "RF-110: el enlace de familia no se vuelve a mostrar, así que perderlo sin aviso obliga a emitir otro."
+}

@@ -11,6 +11,8 @@ export type PropiedadesEnlaceGenerado = {
   titulo?: string;
   /** Se llama cuando la persona confirma que ya guardó el enlace. */
   alCerrar?: () => void;
+  /** Se llama cuando el enlace salió de la pantalla: se copió o la hoja del sistema lo compartió. */
+  alGuardar?: () => void;
 };
 
 /**
@@ -18,13 +20,14 @@ export type PropiedadesEnlaceGenerado = {
  * emitir otro termina el anterior, así que compartir nunca es el único camino:
  * si la hoja del sistema falla o se cancela, el enlace sigue a la vista.
  */
-export function EnlaceGenerado({ url, titulo = "Enlace generado", alCerrar }: PropiedadesEnlaceGenerado) {
+export function EnlaceGenerado({ url, titulo = "Enlace generado", alCerrar, alGuardar }: PropiedadesEnlaceGenerado) {
   const [nota, setNota] = useState<string | null>(null);
 
   const copiar = async () => {
     try {
       await Clipboard.setStringAsync(url);
       setNota("Enlace copiado.");
+      alGuardar?.();
     } catch {
       setNota("No pudimos copiarlo. Mantén presionado el enlace para seleccionarlo.");
     }
@@ -32,7 +35,8 @@ export function EnlaceGenerado({ url, titulo = "Enlace generado", alCerrar }: Pr
 
   const compartir = async () => {
     try {
-      await Share.share({ message: url, title: "Tu enlace de SIGECAT" });
+      const resultado = await Share.share({ message: url, title: "Tu enlace de SIGECAT" });
+      if (resultado.action === Share.sharedAction) alGuardar?.();
     } catch {
       // Cancelar o fallar la hoja del sistema no es un error: el enlace sigue visible.
     }
