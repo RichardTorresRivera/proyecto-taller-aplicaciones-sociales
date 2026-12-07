@@ -185,12 +185,7 @@ const SECCIONES: {
         ruta: "/coordinacion/grupos",
         movil: true,
       },
-      {
-        titulo: "Nuevo grupo",
-        subtitulo: "Crea un grupo con rango de edad y modalidad",
-        ruta: "/coordinacion/grupos/nuevo",
-        movil: true,
-      },
+      // TODO: volver a listar "Nuevo grupo" (/coordinacion/grupos/nuevo) cuando exista esa pantalla.
       {
         titulo: "Carnés del grupo (imprimible)",
         subtitulo: "Hoja con QR para imprimir o guardar como PDF",

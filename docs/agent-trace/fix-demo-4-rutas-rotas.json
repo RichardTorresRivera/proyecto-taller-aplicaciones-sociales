@@ -1,0 +1,21 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-06",
+  "agente": "Claude Code",
+  "modelo": "claude-sonnet-5-5",
+  "comprobaciones": [
+    "jest: rutas-navegacion, carne-individual, navegacion-coordinacion",
+    "jest: rutas-navegacion falla sin src/app/catequizandos/[id]/carne.tsx (nueva.tsx:336 y navegacion.tsx:179), verificado a mano",
+    "tsc --noEmit (raíz)",
+    "eslint src"
+  ],
+  "resultados": {
+    "tests": "8 tests en verde en las suites afectadas (la corrida completa va al final de la rama)",
+    "typecheck": "Pasa raíz",
+    "lint": "Pasa sin errores"
+  },
+  "tarea": "FIX-DEMO-4",
+  "solicitud": "Crear la ruta del carné individual, resolver /coordinacion/grupos/nuevo y probar que ningún router.push/replace apunta a una ruta sin archivo",
+  "commitPrevisto": "fix(rutas): crear el carne individual y ocultar el alta de grupo inexistente",
+  "criterio": "RF-302: el carné individual se pide con GET /catequizandos/{id}/carne y se muestra con TarjetaCarne. No hay formulario reutilizable de grupo: se oculta Nuevo grupo con un TODO."
+}

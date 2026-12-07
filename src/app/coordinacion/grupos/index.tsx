@@ -84,10 +84,7 @@ export default function ListaGrupos() {
         ))}
       </View>
 
-      <Boton
-        etiqueta="Nuevo grupo"
-        alPresionar={() => router.push("/coordinacion/grupos/nuevo" as Href)}
-      />
+      {/* TODO: restaurar "Nuevo grupo" cuando exista la pantalla de alta de grupo (api.crearGrupo → POST /grupos). */}
       <Boton etiqueta="Recargar" variante="secundario" alPresionar={recargar} />
     </ScrollView>
   );
