@@ -117,7 +117,7 @@ describe("duplicado confirmado como el mismo niño", () => {
     await recorrerHastaInscribir();
     fireEvent.press(await screen.findByText("Sí, es el mismo"));
 
-    expect(await screen.findByText("Este niño ya estaba inscrito")).toBeTruthy();
+    expect(await screen.findByText("Este niño ya tiene un perfil registrado")).toBeTruthy();
     expect(screen.queryByText("Inscripción completada")).toBeNull();
     expect(cliente.llamadas.find((l) => l.ruta === "/inscripciones/duplicados/confirmar")?.cuerpo).toEqual({ referencia: "ref-1", esElMismo: true });
 
@@ -137,7 +137,7 @@ describe("duplicado confirmado como el mismo niño", () => {
     await recorrerHastaInscribir();
     fireEvent.press(await screen.findByText("Sí, es el mismo"));
 
-    expect(await screen.findByText("Este niño ya estaba inscrito")).toBeTruthy();
+    expect(await screen.findByText("Este niño ya tiene un perfil registrado")).toBeTruthy();
     expect(screen.queryByText("Ver carné")).toBeNull();
     fireEvent.press(screen.getByText("Buscar su perfil"));
     expect(router.push).toHaveBeenCalledWith("/mis-catequizandos");
@@ -154,7 +154,7 @@ describe("duplicado confirmado como el mismo niño", () => {
     fireEvent.press(await screen.findByText("Inscribir otro niño"));
 
     await waitFor(() => expect(screen.getByText("Paso 1 de 4: Datos del niño")).toBeTruthy());
-    expect(screen.queryByText("Este niño ya estaba inscrito")).toBeNull();
+    expect(screen.queryByText("Este niño ya tiene un perfil registrado")).toBeNull();
   });
 });
 

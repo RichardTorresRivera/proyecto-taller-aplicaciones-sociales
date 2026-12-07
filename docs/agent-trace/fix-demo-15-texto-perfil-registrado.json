@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-07",
+  "agente": "Claude Code",
+  "modelo": "claude-sonnet-5-5",
+  "comprobaciones": ["jest: inscripcion-pantalla, nino-ya-inscrito", "tsc --noEmit (raíz)", "eslint src"],
+  "resultados": { "tests": "13 tests en verde en las suites afectadas (la corrida completa va al final)", "typecheck": "Pasa raíz", "lint": "Pasa sin errores" },
+  "tarea": "FIX-DEMO-15",
+  "solicitud": "Cambiar Este niño ya estaba inscrito por Este niño ya tiene un perfil registrado",
+  "commitPrevisto": "fix(inscripcion): decir que el nino ya tiene un perfil, no que ya estaba inscrito",
+  "criterio": "RF-202: confirmar el duplicado no inscribe al niño en el ciclo; el perfil puede ser de un ciclo anterior."
+}

@@ -18,7 +18,7 @@ export type PropiedadesNinoYaInscrito = {
 export function NinoYaInscrito({ catequizandoId, alVerCarne, alVerPerfil, alInscribirOtro }: PropiedadesNinoYaInscrito) {
   return (
     <>
-      <Text style={[tipografia.encabezado, estilos.titulo]}>Este niño ya estaba inscrito</Text>
+      <Text style={[tipografia.encabezado, estilos.titulo]}>Este niño ya tiene un perfil registrado</Text>
       <Aviso tono="informativo" mensaje="No se creó una inscripción nueva: se conserva su perfil y su carné." />
       {catequizandoId ? <Boton etiqueta="Ver carné" alPresionar={alVerCarne} /> : null}
       <Boton
