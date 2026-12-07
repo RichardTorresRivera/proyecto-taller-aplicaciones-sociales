@@ -52,16 +52,18 @@ export default function NuevaCuenta() {
     }
 
     setGuardando(true);
+    const cuentaId = Crypto.randomUUID();
     try {
       await api.crearCuenta({
-        id: Crypto.randomUUID(),
+        id: cuentaId,
         identidadOperativa: seudonimo.trim(),
         esMenor,
         roles: [rol as Rol],
         ...(identidadReal ? { identidadReal } : {}),
       });
       setGuardando(false);
-      router.replace("/cuentas");
+      // `nueva` hace que la ficha recuerde que el enlace se genera ahí y se ve una sola vez.
+      router.replace({ pathname: "/cuentas/[id]", params: { id: cuentaId, nueva: "1" } });
     } catch {
       setGuardando(false);
       setError("No pudimos crear la cuenta.");

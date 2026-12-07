@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Aviso, Boton, Insignia, Tarjeta } from "@/components/ui";
 import { CompartirEnlace } from "@/components/seguridad/compartir-enlace";
 import { useCarga } from "@/plataforma/api/usar-carga";
+import { confirmarAccion } from "@/plataforma/confirmar-accion";
 import { useSesion } from "@/plataforma/seguridad/contexto-sesion";
 import { colores, espacio, tipografia } from "@/tema";
 
@@ -16,11 +17,12 @@ const ETIQUETA_ROL: Record<string, string> = {
   supervision: "Supervisión",
 };
 
-/** Expo Router entrega el `id` como parámetro de ruta; la propiedad `id` queda para las pruebas. */
-export default function FichaCuenta({ id }: { id?: string }) {
+/** Expo Router entrega `id` y `nueva` como parámetros de ruta; las propiedades quedan para las pruebas. */
+export default function FichaCuenta({ id, nueva }: { id?: string; nueva?: boolean }) {
   const { api } = useSesion();
-  const parametros = useLocalSearchParams<{ id?: string }>();
+  const parametros = useLocalSearchParams<{ id?: string; nueva?: string }>();
   const cuentaId = id ?? parametros?.id ?? "";
+  const esNueva = nueva ?? parametros?.nueva === "1";
   const cargar = useCallback(() => api.leerCuenta(cuentaId), [api, cuentaId]);
   const { datos, error, cargando, recargar } = useCarga(cargar);
   const [mensaje, setMensaje] = useState<string | null>(null);
@@ -47,23 +49,17 @@ export default function FichaCuenta({ id }: { id?: string }) {
     : "equipo";
 
   const revocar = () => {
-    Alert.alert(
-      "Revocar el enlace",
-      `El enlace de ${datos.identidadOperativa} dejará de funcionar en la siguiente petición.`,
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Revocar",
-          style: "destructive",
-          onPress: () => {
-            void api.revocarEnlace(datos.id).then(() => {
-              setMensaje("Enlace revocado.");
-              recargar();
-            });
-          },
-        },
-      ]
-    );
+    confirmarAccion({
+      titulo: "Revocar el enlace",
+      mensaje: `El enlace de ${datos.identidadOperativa} dejará de funcionar en la siguiente petición.`,
+      etiquetaConfirmar: "Revocar",
+      alConfirmar: () => {
+        void api.revocarEnlace(datos.id).then(() => {
+          setMensaje("Enlace revocado.");
+          recargar();
+        });
+      },
+    });
   };
 
   return (
@@ -79,6 +75,10 @@ export default function FichaCuenta({ id }: { id?: string }) {
 
       {datos.esMenor ? (
         <Aviso tono="informativo" mensaje="Es menor de edad: en cualquier vista solo verás su seudónimo." />
+      ) : null}
+
+      {esNueva ? (
+        <Aviso tono="informativo" mensaje="Genera el enlace aquí, se muestra una sola vez." />
       ) : null}
 
       {mensaje ? <Aviso tono="informativo" mensaje={mensaje} /> : null}

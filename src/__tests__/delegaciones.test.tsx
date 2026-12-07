@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { Alert, Platform } from "react-native";
 
 import NuevaDelegacion from "@/app/(equipo)/delegaciones/nueva";
 import ListaDelegaciones from "@/app/(equipo)/delegaciones/index";
@@ -94,4 +95,81 @@ test("RF-104: la lista muestra delegante, delegado, periodo y revocación", asyn
   expect(screen.getByText("Del 2026-09-01 al 2026-09-30")).toBeTruthy();
   expect(screen.getByText("Vigente")).toBeTruthy();
   expect(screen.getByText("Revocada")).toBeTruthy();
+});
+
+const delegacionVigente = {
+  id: "delegacion-1",
+  deleganteId: "cuenta-coordinacion",
+  delegadoId: "cuenta-1",
+  deleganteVisible: "Coordinación",
+  delegadoVisible: "Luz",
+  desde: "2026-10-01T00:00:00-05:00",
+  hasta: "2026-10-31T23:59:59-05:00",
+  revocadaEn: null,
+};
+
+function montarListaConUnaVigente() {
+  const cliente = crearClienteFalso({
+    "GET /delegaciones": { delegaciones: [delegacionVigente] },
+    "POST /delegaciones/delegacion-1/revocar": undefined,
+  });
+  render(
+    <ProveedorSesion cargar={async () => ({ tipo: "equipo", contexto })} cliente={cliente}>
+      <ListaDelegaciones />
+    </ProveedorSesion>
+  );
+  const revocaciones = () => cliente.llamadas.filter((llamada) => llamada.ruta.endsWith("/revocar"));
+  return { revocaciones };
+}
+
+describe("revocar una delegación", () => {
+  const ventanaOriginal = (globalThis as { window?: unknown }).window;
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    (globalThis as { window?: unknown }).window = ventanaOriginal;
+  });
+
+  test("RF-104: en nativo pide confirmación y solo revoca si se acepta", async () => {
+    const alerta = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const { revocaciones } = montarListaConUnaVigente();
+
+    fireEvent.press(await screen.findByText("Coordinación delega en Luz"));
+
+    expect(alerta).toHaveBeenCalledTimes(1);
+    expect(revocaciones()).toHaveLength(0);
+
+    const botones = alerta.mock.calls[0][2] ?? [];
+    expect(botones.map((boton) => boton.text)).toEqual(["Cancelar", "Revocar"]);
+    botones[1].onPress?.();
+
+    await waitFor(() => expect(revocaciones()).toHaveLength(1));
+  });
+
+  test("RF-104: en nativo, cancelar no revoca nada", async () => {
+    const alerta = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const { revocaciones } = montarListaConUnaVigente();
+
+    fireEvent.press(await screen.findByText("Coordinación delega en Luz"));
+    alerta.mock.calls[0][2]?.[0].onPress?.();
+
+    expect(revocaciones()).toHaveLength(0);
+  });
+
+  test("RF-104: en web usa window.confirm y revoca solo si se acepta", async () => {
+    jest.replaceProperty(Platform, "OS", "web");
+    const alerta = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const confirmar = jest.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+    (globalThis as { window?: unknown }).window = { confirm: confirmar };
+    const { revocaciones } = montarListaConUnaVigente();
+
+    const fila = await screen.findByText("Coordinación delega en Luz");
+    fireEvent.press(fila);
+    expect(confirmar).toHaveBeenCalledTimes(1);
+    expect(revocaciones()).toHaveLength(0);
+
+    fireEvent.press(fila);
+    await waitFor(() => expect(revocaciones()).toHaveLength(1));
+    expect(alerta).not.toHaveBeenCalled();
+  });
 });

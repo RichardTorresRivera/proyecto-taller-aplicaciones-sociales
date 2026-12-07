@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { Share } from "react-native";
+import { Alert, Platform, Share } from "react-native";
 
 import FichaCuenta from "@/app/(equipo)/cuentas/[id]";
 import NuevaCuenta from "@/app/(equipo)/cuentas/nueva";
@@ -79,4 +79,76 @@ test("RNF-105: COORD crea una cuenta, asigna el rol y genera el enlace desde la 
       title: "Tu enlace de SIGECAT",
     })
   );
+});
+
+describe("revocar el enlace de una cuenta", () => {
+  const ventanaOriginal = (globalThis as { window?: unknown }).window;
+
+  afterEach(() => {
+    (globalThis as { window?: unknown }).window = ventanaOriginal;
+  });
+
+  function montarFicha() {
+    const cliente = crearClienteFalso({
+      "GET /cuentas/cuenta-1": {
+        id: "cuenta-1",
+        identidadOperativa: "Los Andes",
+        esMenor: false,
+        activa: true,
+        roles: ["familia"],
+      },
+      "POST /cuentas/cuenta-1/enlaces/revocar": undefined,
+    });
+    render(
+      <ProveedorSesion cargar={async () => ({ tipo: "equipo", contexto })} cliente={cliente}>
+        <FichaCuenta id="cuenta-1" />
+      </ProveedorSesion>
+    );
+    const revocaciones = () => cliente.llamadas.filter((llamada) => llamada.ruta.endsWith("/enlaces/revocar"));
+    return { revocaciones };
+  }
+
+  test("RNF-105: en nativo pide confirmación y solo revoca el enlace si se acepta", async () => {
+    const alerta = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const { revocaciones } = montarFicha();
+
+    fireEvent.press(await screen.findByText("Revocar el enlace"));
+
+    expect(alerta).toHaveBeenCalledTimes(1);
+    expect(revocaciones()).toHaveLength(0);
+
+    const botones = alerta.mock.calls[0][2] ?? [];
+    expect(botones.map((boton) => boton.text)).toEqual(["Cancelar", "Revocar"]);
+    botones[1].onPress?.();
+
+    await waitFor(() => expect(revocaciones()).toHaveLength(1));
+    expect(await screen.findByText("Enlace revocado.")).toBeTruthy();
+  });
+
+  test("RNF-105: en nativo, cancelar no revoca el enlace", async () => {
+    const alerta = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const { revocaciones } = montarFicha();
+
+    fireEvent.press(await screen.findByText("Revocar el enlace"));
+    alerta.mock.calls[0][2]?.[0].onPress?.();
+
+    expect(revocaciones()).toHaveLength(0);
+  });
+
+  test("RNF-105: en web usa window.confirm y revoca el enlace solo si se acepta", async () => {
+    jest.replaceProperty(Platform, "OS", "web");
+    const alerta = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const confirmar = jest.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+    (globalThis as { window?: unknown }).window = { confirm: confirmar };
+    const { revocaciones } = montarFicha();
+
+    const boton = await screen.findByText("Revocar el enlace");
+    fireEvent.press(boton);
+    expect(confirmar).toHaveBeenCalledTimes(1);
+    expect(revocaciones()).toHaveLength(0);
+
+    fireEvent.press(boton);
+    await waitFor(() => expect(revocaciones()).toHaveLength(1));
+    expect(alerta).not.toHaveBeenCalled();
+  });
 });

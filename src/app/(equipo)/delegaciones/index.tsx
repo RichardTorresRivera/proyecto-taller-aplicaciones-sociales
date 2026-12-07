@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Boton, FilaNavegacion, Insignia } from "@/components/ui";
 import { useCarga } from "@/plataforma/api/usar-carga";
+import { confirmarAccion } from "@/plataforma/confirmar-accion";
 import { useSesion } from "@/plataforma/seguridad/contexto-sesion";
 import { colores, espacio, tipografia } from "@/tema";
 
@@ -47,9 +48,15 @@ export default function ListaDelegaciones() {
             alPresionar={
               delegacion.revocadaEn
                 ? undefined
-                : () => {
-                    void api.revocarDelegacion(delegacion.id).then(recargar);
-                  }
+                : () =>
+                    confirmarAccion({
+                      titulo: "Revocar la delegación",
+                      mensaje: `${delegacion.deleganteVisible} dejará de delegar en ${delegacion.delegadoVisible}.`,
+                      etiquetaConfirmar: "Revocar",
+                      alConfirmar: () => {
+                        void api.revocarDelegacion(delegacion.id).then(recargar);
+                      },
+                    })
             }
           />
         ))}

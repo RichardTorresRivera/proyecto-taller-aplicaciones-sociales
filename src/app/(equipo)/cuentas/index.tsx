@@ -15,7 +15,7 @@ const ETIQUETA_ROL: Record<string, string> = {
 };
 
 export default function ListaCuentas() {
-  const { api } = useSesion();
+  const { api, rolesEfectivos } = useSesion();
   const { datos, error, cargando, recargar } = useCarga(api.listarCuentas);
 
   if (cargando) {
@@ -59,6 +59,20 @@ export default function ListaCuentas() {
         alPresionar={() => router.push("/cuentas/nueva")}
       />
       <Boton etiqueta="Actualizar la lista" variante="secundario" alPresionar={recargar} />
+
+      {rolesEfectivos.includes("coordinacion") ? (
+        <Boton
+          etiqueta="Panel de coordinación"
+          variante="secundario"
+          alPresionar={() => router.push("/coordinacion")}
+        />
+      ) : null}
+      {rolesEfectivos.includes("administracion") ? (
+        <>
+          <Boton etiqueta="Pasar lista" variante="secundario" alPresionar={() => router.push("/asistencia")} />
+          <Boton etiqueta="Auditoría" variante="secundario" alPresionar={() => router.push("/auditoria")} />
+        </>
+      ) : null}
     </ScrollView>
   );
 }

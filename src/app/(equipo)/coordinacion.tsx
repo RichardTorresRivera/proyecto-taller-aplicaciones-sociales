@@ -3,13 +3,14 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { FilaNavegacion } from "@/components/ui";
 import { modulosDelPanel } from "@/lib/navegacion/modulos";
+import type { Rol } from "@/lib/seguridad/contexto-acceso";
 import { useSesion } from "@/plataforma/seguridad/contexto-sesion";
 import { colores, espacio, tipografia } from "@/tema";
 
-const OPCIONES: { titulo: string; subtitulo: string; ruta: Href }[] = [
+const OPCIONES: { titulo: string; subtitulo: string; ruta: Href; requiere?: Rol }[] = [
   { titulo: "Cuentas", subtitulo: "Altas, roles y enlaces de acceso", ruta: "/cuentas" },
   { titulo: "Delegaciones", subtitulo: "Continuidad del equipo dominical", ruta: "/delegaciones" },
-  { titulo: "Auditoría", subtitulo: "Quién consultó qué", ruta: "/auditoria" },
+  { titulo: "Auditoría", subtitulo: "Quién consultó qué", ruta: "/auditoria", requiere: "administracion" },
   { titulo: "Avisos del sistema", subtitulo: "Alertas para la coordinación", ruta: "/avisos-sistema" },
   { titulo: "Grupos", subtitulo: "Grupos del ciclo y conteo de niños", ruta: "/coordinacion/grupos" as Href },
   { titulo: "Catequizandos", subtitulo: "Los niños por grupo: perfil, asistencia y documentos", ruta: "/mis-catequizandos" as Href },
@@ -29,7 +30,7 @@ export default function Coordinacion() {
       </Text>
 
       <View style={estilos.lista}>
-        {OPCIONES.map((opcion) => (
+        {OPCIONES.filter((opcion) => !opcion.requiere || rolesEfectivos.includes(opcion.requiere)).map((opcion) => (
           <FilaNavegacion
             key={opcion.titulo}
             titulo={opcion.titulo}

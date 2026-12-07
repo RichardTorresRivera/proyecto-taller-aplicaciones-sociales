@@ -1,0 +1,20 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-06",
+  "agente": "Claude Code",
+  "modelo": "claude-sonnet-5-5",
+  "comprobaciones": [
+    "npm test -- --runInBand (solo cliente; la API requiere PostgreSQL y no se ejecutó)",
+    "npm run typecheck (raíz y API)",
+    "npm run lint (raíz y API)"
+  ],
+  "resultados": {
+    "tests": "App: 87 suites y 407 tests en verde. API: no ejecutada (sin BD_PRUEBAS_URL)",
+    "typecheck": "Pasa raíz y API",
+    "lint": "Pasa sin errores"
+  },
+  "tarea": "UI-NAV-01",
+  "solicitud": "Cinco arreglos mínimos de la demo: navegación de administración, ruta de carnés, alta de cuenta nueva, confirmación al revocar delegación y enlace, y Auditoría solo para administración",
+  "commitPrevisto": "fix(ui): navegacion de administracion, carnes, alta de cuenta y confirmacion al revocar",
+  "criterio": "RNF-105/RF-105: la cuenta nueva abre su ficha con aviso; RF-104: revocar delegación y enlace pide confirmación (Alert nativo, window.confirm en web); RF-302: grupos enlaza a carnés; RF-109: Auditoría solo visible para administración."
+}

@@ -78,7 +78,7 @@ export default function ListaGrupos() {
               />
             }
             alPresionar={() => {
-              void router.push(`/coordinacion/grupos/${grupo.id}` as Href);
+              void router.push(`/coordinacion/grupos/${grupo.id}/carnes` as Href);
             }}
           />
         ))}
