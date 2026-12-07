@@ -20,6 +20,9 @@ import { colores, espacio, tipografia } from "@/tema";
 
 type Paso = 1 | 2 | 3 | 4 | 5;
 
+/** Lo que `validarInscripcion` puede juzgar con solo los datos del niño. */
+const BLOQUEOS_DEL_NINO = ["datos_obligatorios", "fecha_invalida"];
+
 export default function NuevaInscripcion() {
   const { apiCatequizandos } = useSesion();
   const { conConexion } = useConectividad();
@@ -66,13 +69,17 @@ export default function NuevaInscripcion() {
   const inicioCiclo = ciclo?.fechaInicio ?? "";
 
   // La confirmación vale para estos datos del niño: si cambian, el servidor la rechazaría.
+  // Los avisos y errores del paso 1 se recalculan al volver a pulsar Siguiente; dejarlos aquí bloquearía el botón.
   const cambiarValoresNino = (valores: ValoresInscripcionPaso1) => {
     setReferenciaDescartada(null);
+    setErroresNino([]);
+    setAdvertenciasNino([]);
+    if (valores.fechaNacimiento !== valoresNino.fechaNacimiento) setEdadFueraRangoConfirmada(false);
     setValoresNino(valores);
   };
 
-  const validarPaso1 = useCallback(() => {
-    const resultado = validarInscripcion(
+  const evaluar = useCallback(() =>
+    validarInscripcion(
       {
         nombres: valoresNino.nombres,
         apellidos: valoresNino.apellidos,
@@ -84,11 +91,25 @@ export default function NuevaInscripcion() {
         edadFueraRangoConfirmada,
       },
       { inicioCiclo }
-    );
-    setErroresNino(resultado.bloqueos);
+    ), [valoresNino, apoderadoContacto, consentimientoAceptado, edadFueraRangoConfirmada, inicioCiclo]);
+
+  // `validarInscripcion` revisa la inscripción completa: en cada paso solo cuenta lo que ya se pudo llenar.
+  // Paso 1: los datos del niño, y la edad fuera de rango debe confirmarse antes de seguir.
+  const validarPaso1 = () => {
+    const resultado = evaluar();
+    const bloqueos = resultado.bloqueos.filter((bloqueo) => BLOQUEOS_DEL_NINO.includes(bloqueo));
+    setErroresNino(bloqueos);
     setAdvertenciasNino(resultado.advertencias);
-    return resultado.bloqueos.length === 0;
-  }, [valoresNino, apoderadoContacto, consentimientoAceptado, edadFueraRangoConfirmada, inicioCiclo]);
+    return bloqueos.length === 0 && resultado.advertencias.length === 0;
+  };
+
+  // Al inscribir sí se exige todo: niño, apoderado con contacto y consentimiento.
+  const validarCompleta = () => {
+    const resultado = evaluar();
+    setErroresNino(resultado.bloqueos.filter((bloqueo) => BLOQUEOS_DEL_NINO.includes(bloqueo)));
+    setAdvertenciasNino(resultado.advertencias);
+    return resultado.bloqueos.length === 0 && resultado.advertencias.length === 0;
+  };
 
   const inscribir = async () => {
     if (!conConexion) {
@@ -96,7 +117,7 @@ export default function NuevaInscripcion() {
       return;
     }
 
-    if (!validarPaso1()) {
+    if (!validarCompleta()) {
       setError("Corrige los errores antes de continuar");
       return;
     }

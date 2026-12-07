@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-07",
+  "agente": "Claude Code",
+  "modelo": "claude-sonnet-5-5",
+  "comprobaciones": ["jest: inscripcion-flujo-completo (con validarInscripcion real; los 2 tests fallan con el nueva.tsx anterior, verificado a mano), inscripcion-pantalla, formulario-inscripcion", "tsc --noEmit (raíz)", "eslint src"],
+  "resultados": { "tests": "21 tests en verde en las suites afectadas (la corrida completa va al final)", "typecheck": "Pasa raíz y API", "lint": "Pasa sin errores" },
+  "tarea": "FIX-DEMO-19",
+  "solicitud": "El paso 1 solo debe validar los datos del niño; la validación completa va al inscribir",
+  "commitPrevisto": "fix(inscripcion): validar en cada paso solo lo que ya se pudo llenar",
+  "criterio": "RF-202: validarInscripcion revisa la inscripción entera y en el paso 1 siempre devolvía sin_apoderado_con_contacto y sin_consentimiento, así que Siguiente nunca avanzaba y quedaba deshabilitado."
+}
