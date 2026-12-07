@@ -1,5 +1,13 @@
 export type ErrorHttp = Error & { estado: number; codigo: string };
 
+/** `fetch` rechazó la promesa: no hubo respuesta del servidor (sin red, DNS, bloqueo). No lleva `estado`. */
+export type ErrorRed = Error & { codigo: "sin_red"; causa: unknown };
+
+function crearErrorRed(causa: unknown): ErrorRed {
+  const mensaje = causa instanceof Error ? causa.message : "sin_red";
+  return Object.assign(new Error(mensaje), { codigo: "sin_red" as const, causa });
+}
+
 function crearErrorHttp(estado: number, codigo: string): ErrorHttp {
   const error = new Error(codigo) as ErrorHttp;
   error.estado = estado;
@@ -75,11 +83,16 @@ export function crearClienteHttp(opciones: ClienteHttpOpciones): ClienteHttp {
     if (token) cabeceras.authorization = `Bearer ${token}`;
     if (claveSuscripcion) cabeceras["ocp-apim-subscription-key"] = claveSuscripcion;
     const cuerpo = carga.tipo === "binario" ? carga.datos : carga.cuerpo === undefined ? undefined : JSON.stringify(carga.cuerpo);
-    return pedir(`${urlBase}${ruta}`, {
-      method: metodo,
-      headers: cabeceras,
-      ...(cuerpo === undefined ? {} : { body: cuerpo as BodyInit }),
-    });
+    try {
+      return await pedir(`${urlBase}${ruta}`, {
+        method: metodo,
+        headers: cabeceras,
+        ...(cuerpo === undefined ? {} : { body: cuerpo as BodyInit }),
+      });
+    } catch (causa) {
+      // Solo aquí se sabe que el TypeError viene de fetch y no de un bug de la app.
+      throw crearErrorRed(causa);
+    }
   }
 
   async function ejecutar<T>(metodo: string, ruta: string, carga: Carga): Promise<T> {

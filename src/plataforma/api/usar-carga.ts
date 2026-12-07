@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { mensajeDeError } from "./errores";
+import { explicarError } from "./errores";
 
 export type EstadoCarga<T> = {
   datos: T | null;
@@ -26,8 +26,9 @@ export function useCarga<T>(cargar: () => Promise<T>, activo = true): EstadoCarg
         setDatos(resultado);
         setError(null);
       } catch (fallo) {
+        const mensaje = await explicarError(fallo);
         if (!vigente) return;
-        setError(mensajeDeError(fallo));
+        setError(mensaje);
       } finally {
         if (vigente) setCargando(false);
       }

@@ -112,6 +112,16 @@ test.each([
   expect(d.borradas).toContain("file:///cache/original.jpg");
 });
 
+test("RNF-404: si fetch rechaza al subir la foto, se avisa como sin conexión", async () => {
+  const anterior = globalThis.fetch;
+  globalThis.fetch = jest.fn(async () => { throw new TypeError("Network request failed"); }) as never;
+  try {
+    await expect(subirConFetch("https://blob/c/e/1.jpg?sp=c", { uri: "file:///cache/c.jpg", ancho: 1, alto: 1, bytes: 1 })).rejects.toMatchObject({ codigo: "sin_red", mensajeVisible: MENSAJE_SIN_ENVIO });
+  } finally {
+    globalThis.fetch = anterior;
+  }
+});
+
 test("RNF-404: en web revoca las URL de objeto", async () => {
   const original = Platform.OS;
   Object.defineProperty(Platform, "OS", { value: "web", configurable: true });

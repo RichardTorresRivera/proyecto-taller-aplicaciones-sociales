@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-07",
+  "agente": "Claude Code",
+  "modelo": "claude-sonnet-5-5",
+  "comprobaciones": ["jest: src/plataforma, familia-justificar, riesgo-pantalla, catequizandos-pantallas, carne-individual, asistente-pantalla", "tsc --noEmit (raíz)", "eslint src"],
+  "resultados": { "tests": "verde en las suites afectadas (la corrida completa va al final)", "typecheck": "Pasa raíz", "lint": "Pasa sin errores" },
+  "tarea": "FIX-DEMO-12",
+  "solicitud": "Detectar sin red por señales (TypeError de fetch, navigator.onLine, NetInfo) y no solo por el texto del error",
+  "commitPrevisto": "fix(errores): detectar sin red por varias senales y no solo por el texto",
+  "criterio": "RNF-404: el cliente HTTP marca el rechazo de fetch; errores.ts suma navigator.onLine en web y NetInfo en el móvil (ya instalado, sin dependencias nuevas); un TypeError cualquiera sigue siendo un fallo genérico."
+}

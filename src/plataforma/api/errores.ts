@@ -1,6 +1,12 @@
+import NetInfo from "@react-native-community/netinfo";
+import { Platform } from "react-native";
+
 /**
  * Clasifica lo que falla al hablar con la API. "Sin conexión" solo se dice
- * cuando el fetch no llegó a salir o a volver; un 403, un 409 o un 429 son
+ * cuando no hubo respuesta del servidor y hay una señal de que falta la red:
+ * el cliente HTTP marcó el rechazo de fetch (`codigo: "sin_red"`), el navegador
+ * declara `navigator.onLine === false`, NetInfo dice que no hay conexión, o es
+ * un TypeError con el mensaje que da fetch. Un 403, un 409 o un 429 son
  * respuestas del servidor y cada uno pide una explicación distinta.
  */
 export type TipoError =
@@ -20,6 +26,11 @@ export type ContextoError = "consulta" | "envio";
 
 // Lo que dice fetch sin red: React Native, Chrome, Firefox y Safari respectivamente.
 const SIN_RED = /network request failed|failed to fetch|networkerror|load failed|internet connection/i;
+
+function navegadorSinConexion(): boolean {
+  if (Platform.OS !== "web") return false;
+  return (globalThis as { navigator?: { onLine?: boolean } }).navigator?.onLine === false;
+}
 
 function texto(error: unknown, campo: "codigo" | "name" | "message"): string {
   if (error && typeof error === "object" && campo in error) {
@@ -41,7 +52,7 @@ export function tipoDeError(error: unknown): TipoError {
   const codigo = texto(error, "codigo");
   const estado = estadoDe(error);
 
-  if (codigo === "sin_conexion") return "sin_red";
+  if (codigo === "sin_conexion" || codigo === "sin_red") return "sin_red";
   if (codigo === "fuera_de_alcance") return "sin_alcance";
   if (codigo === "acceso_denegado") return "sesion_vencida";
   if (codigo === "credencial_terminada") return "acceso_revocado";
@@ -52,8 +63,11 @@ export function tipoDeError(error: unknown): TipoError {
   if (codigo.startsWith("subida_")) return "subida";
   if (estado === 403) return "sin_alcance";
   if (estado !== null && estado >= 500) return "servidor";
-  // Sin estado HTTP el servidor no llegó a responder. Se mira el mensaje y no el tipo: un TypeError cualquiera es un bug, no falta de red.
-  if (estado === null && SIN_RED.test(texto(error, "message"))) return "sin_red";
+  if (estado === null) {
+    // Un TypeError cualquiera es un bug, no falta de red: solo cuenta el que trae el mensaje de fetch.
+    if (texto(error, "name") === "TypeError" && SIN_RED.test(texto(error, "message"))) return "sin_red";
+    if (navegadorSinConexion()) return "sin_red";
+  }
   return "desconocido";
 }
 
@@ -89,5 +103,28 @@ const ENVIO: Record<TipoError, string> = {
 
 export function mensajeDeError(error: unknown, contexto: ContextoError = "consulta"): string {
   const tipo = tipoDeError(error);
+  return (contexto === "envio" ? ENVIO : CONSULTA)[tipo];
+}
+
+/** NetInfo es la señal del móvil; en web se usa `navigator.onLine`. Si NetInfo falla, no se afirma nada. */
+async function celularSinConexion(): Promise<boolean> {
+  if (Platform.OS === "web") return false;
+  try {
+    return (await NetInfo.fetch()).isConnected === false;
+  } catch {
+    return false;
+  }
+}
+
+/** Como `tipoDeError`, y además consulta NetInfo en el móvil cuando la señal del error no basta. */
+export async function tipoDeErrorConRed(error: unknown): Promise<TipoError> {
+  const tipo = tipoDeError(error);
+  if (tipo === "desconocido" && estadoDe(error) === null && (await celularSinConexion())) return "sin_red";
+  return tipo;
+}
+
+/** El mensaje que se muestra: el de `mensajeDeError` con la comprobación de red del dispositivo. */
+export async function explicarError(error: unknown, contexto: ContextoError = "consulta"): Promise<string> {
+  const tipo = await tipoDeErrorConRed(error);
   return (contexto === "envio" ? ENVIO : CONSULTA)[tipo];
 }

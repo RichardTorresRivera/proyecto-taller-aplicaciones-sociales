@@ -119,3 +119,16 @@ test("RF-402: la subida binaria también renueva la sesión una vez ante un 401 
 
   expect(cuerpos).toEqual([foto, foto]);
 });
+
+test("RNF-404: si fetch rechaza, el error queda marcado como sin red y sin estado HTTP", async () => {
+  const fetchImpl = (async () => {
+    throw new TypeError("Network request failed");
+  }) as unknown as typeof fetch;
+  const cliente = crearClienteHttp(opcionesBase({ fetchImpl }));
+
+  const fallo = (await cliente.solicitar("GET", "/yo").catch((error) => error)) as { estado?: number; causa?: unknown };
+
+  expect(fallo).toMatchObject({ codigo: "sin_red", message: "Network request failed" });
+  expect(fallo.estado).toBeUndefined();
+  expect(fallo.causa).toBeInstanceOf(TypeError);
+});
