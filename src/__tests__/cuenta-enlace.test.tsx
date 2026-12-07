@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import * as Clipboard from "expo-clipboard";
-import { Alert, Share } from "react-native";
+import { Alert, Platform, Share } from "react-native";
 
 import FichaCuenta from "@/app/(equipo)/cuentas/[id]";
 import type { ContextoAcceso } from "@/lib/seguridad/contexto-acceso";
@@ -64,7 +64,7 @@ test("RF-110: tras emitir, el enlace queda a la vista y compartir usa la hoja de
   );
 });
 
-test("RF-110: si la hoja de compartir falla, el enlace sigue visible y no hay error", async () => {
+test("RF-110: si la hoja de compartir falla, el enlace sigue visible y se indica usar Copiar", async () => {
   const compartir = jest.spyOn(Share, "share").mockRejectedValue(new Error("cancelado"));
   montarFicha();
 
@@ -73,7 +73,58 @@ test("RF-110: si la hoja de compartir falla, el enlace sigue visible y no hay er
 
   await waitFor(() => expect(compartir).toHaveBeenCalled());
   expect(screen.getByText(URL_ENLACE)).toBeTruthy();
+  expect(await screen.findByText("No se pudo abrir Compartir. Usa Copiar.")).toBeTruthy();
   expect(screen.queryByText(/No pudimos generar el enlace/)).toBeNull();
+});
+
+test("RF-110: cerrar la hoja de compartir del navegador no es un fallo", async () => {
+  const compartir = jest.spyOn(Share, "share").mockRejectedValue(Object.assign(new Error("cancelado"), { name: "AbortError" }));
+  montarFicha();
+
+  fireEvent.press(await screen.findByText("Generar enlace del equipo"));
+  fireEvent.press(await screen.findByText("Compartir"));
+
+  await waitFor(() => expect(compartir).toHaveBeenCalled());
+  expect(screen.queryByText("No se pudo abrir Compartir. Usa Copiar.")).toBeNull();
+  expect(screen.getByText(URL_ENLACE)).toBeTruthy();
+});
+
+describe("en web sin Web Share", () => {
+  const plataforma = Platform.OS;
+  const navegador = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+
+  beforeEach(() => {
+    Object.defineProperty(Platform, "OS", { value: "web", configurable: true });
+    Object.defineProperty(globalThis, "navigator", { value: {}, configurable: true });
+  });
+
+  afterEach(() => {
+    Object.defineProperty(Platform, "OS", { value: plataforma, configurable: true });
+    if (navegador) Object.defineProperty(globalThis, "navigator", navegador);
+  });
+
+  test("RF-110: Compartir copia el enlace y explica cómo compartirlo", async () => {
+    const compartir = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" } as never);
+    montarFicha();
+
+    fireEvent.press(await screen.findByText("Generar enlace del equipo"));
+    fireEvent.press(await screen.findByText("Compartir"));
+
+    expect(await screen.findByText("Enlace copiado. Pégalo donde quieras compartirlo.")).toBeTruthy();
+    expect(Clipboard.setStringAsync).toHaveBeenCalledWith(URL_ENLACE);
+    expect(compartir).not.toHaveBeenCalled();
+  });
+
+  test("RF-110: si tampoco se puede copiar, lo dice y deja el enlace seleccionable", async () => {
+    (Clipboard.setStringAsync as jest.Mock).mockRejectedValueOnce(new Error("sin permiso"));
+    montarFicha();
+
+    fireEvent.press(await screen.findByText("Generar enlace del equipo"));
+    fireEvent.press(await screen.findByText("Compartir"));
+
+    expect(await screen.findByText(/No pudimos copiarlo/)).toBeTruthy();
+    expect(screen.getByText(URL_ENLACE)).toBeTruthy();
+  });
 });
 
 test("RF-110: Copiar envía el enlace al portapapeles", async () => {

@@ -1,6 +1,6 @@
 import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
-import { Share, StyleSheet, Text, View } from "react-native";
+import { Platform, Share, StyleSheet, Text, View } from "react-native";
 
 import { Boton, Tarjeta } from "@/components/ui";
 import { colores, espacio, tipografia } from "@/tema";
@@ -15,6 +15,13 @@ export type PropiedadesEnlaceGenerado = {
   alGuardar?: () => void;
 };
 
+/** react-native-web rechaza `Share.share` cuando el navegador no tiene Web Share (Firefox de escritorio, por ejemplo). */
+function webSinCompartir(): boolean {
+  if (Platform.OS !== "web") return false;
+  const navegador = (globalThis as { navigator?: { share?: unknown } }).navigator;
+  return typeof navegador?.share !== "function";
+}
+
 /**
  * Muestra una sola vez un enlace recién emitido. El servidor no lo guarda y
  * emitir otro termina el anterior, así que compartir nunca es el único camino:
@@ -23,10 +30,10 @@ export type PropiedadesEnlaceGenerado = {
 export function EnlaceGenerado({ url, titulo = "Enlace generado", alCerrar, alGuardar }: PropiedadesEnlaceGenerado) {
   const [nota, setNota] = useState<string | null>(null);
 
-  const copiar = async () => {
+  const copiar = async (avisoExito = "Enlace copiado.") => {
     try {
       await Clipboard.setStringAsync(url);
-      setNota("Enlace copiado.");
+      setNota(avisoExito);
       alGuardar?.();
     } catch {
       setNota("No pudimos copiarlo. Mantén presionado el enlace para seleccionarlo.");
@@ -34,11 +41,18 @@ export function EnlaceGenerado({ url, titulo = "Enlace generado", alCerrar, alGu
   };
 
   const compartir = async () => {
+    setNota(null);
+    if (webSinCompartir()) {
+      await copiar("Enlace copiado. Pégalo donde quieras compartirlo.");
+      return;
+    }
     try {
       const resultado = await Share.share({ message: url, title: "Tu enlace de SIGECAT" });
       if (resultado.action === Share.sharedAction) alGuardar?.();
-    } catch {
-      // Cancelar o fallar la hoja del sistema no es un error: el enlace sigue visible.
+    } catch (fallo) {
+      // Cerrar la hoja del navegador sin elegir nada es un AbortError: es cancelar, no fallar.
+      if ((fallo as { name?: string } | null)?.name === "AbortError") return;
+      setNota("No se pudo abrir Compartir. Usa Copiar.");
     }
   };
 

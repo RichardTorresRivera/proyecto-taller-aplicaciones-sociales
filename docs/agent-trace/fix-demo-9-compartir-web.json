@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-07",
+  "agente": "Claude Code",
+  "modelo": "claude-sonnet-5-5",
+  "comprobaciones": ["jest: cuenta-enlace", "tsc --noEmit (raíz)", "eslint sobre los archivos tocados"],
+  "resultados": { "tests": "9 tests en verde en cuenta-enlace (la corrida completa va al final)", "typecheck": "Pasa raíz", "lint": "Pasa sin errores" },
+  "tarea": "FIX-DEMO-9",
+  "solicitud": "Compartir no debe quedarse callado si el navegador no tiene Web Share o si compartir falla",
+  "commitPrevisto": "fix(seguridad): copiar el enlace si el navegador no puede compartir y avisar si falla",
+  "criterio": "RF-110: sin navigator.share se copia el enlace y se explica; si Compartir falla se indica usar Copiar; cancelar la hoja (AbortError) no es un fallo."
+}
