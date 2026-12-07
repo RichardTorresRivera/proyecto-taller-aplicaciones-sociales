@@ -1,0 +1,18 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-06",
+  "agente": "Claude Code",
+  "modelo": "claude-sonnet-5-5",
+  "comprobaciones": [
+    "npm ci --dry-run en api (el lock coincide con package.json)"
+  ],
+  "resultados": {
+    "tests": "No aplica: solo cambia el lockfile de api",
+    "typecheck": "Pasa raíz y API (ejecutado antes sobre el mismo árbol)",
+    "lint": "Pasa sin errores (ejecutado antes sobre el mismo árbol)"
+  },
+  "tarea": "API-LOCK-01",
+  "solicitud": "Subir el lockfile de api regenerado tras traer expo-camera con los commits de asistencia",
+  "commitPrevisto": "chore(api): sincronizar package-lock con expo-camera",
+  "criterio": "El lock de api registra la dependencia expo-camera del paquete raíz y las marcas peer que añade npm."
+}
